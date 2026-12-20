@@ -25,9 +25,14 @@ export interface E2ERecord {
 }
 
 export interface E2EDataFixture {
+  getUsername: () => Promise<string>;
   seedCategory: (input: SeedCategoryInput) => Promise<E2ERecord>;
   seedLibrary: (input: SeedLibraryInput) => Promise<E2ERecord>;
   seedCollection: (input: SeedCollectionInput) => Promise<E2ERecord>;
+  linkLibraryToCollection: (
+    collectionId: string,
+    libraryId: string,
+  ) => Promise<void>;
   trackCategoryName: (name: string) => void;
   trackLibraryUrl: (url: string) => void;
   trackCollectionSlug: (slug: string) => void;
@@ -105,6 +110,24 @@ export const test = base.extend<{ e2eData: E2EDataFixture }>({
 
       try {
         await use({
+          async getUsername() {
+            const res = await fetch(
+              `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=username`,
+              { headers },
+            );
+            if (!res.ok) {
+              throw new Error(
+                `Failed to load test user profile (${res.status}): ${await res.text()}`,
+              );
+            }
+            const rows = (await res.json()) as Array<{ username?: string }>;
+            const username = rows[0]?.username?.trim();
+            if (!username) {
+              throw new Error('Test user profile has no username yet.');
+            }
+            return username;
+          },
+
           async seedCategory({ name }) {
             const res = await fetch(`${url}/rest/v1/categories`, {
               method: 'POST',
@@ -181,6 +204,22 @@ export const test = base.extend<{ e2eData: E2EDataFixture }>({
             if (!id) throw new Error('Seeded collection returned no id.');
             collectionIds.add(id);
             return { id };
+          },
+
+          async linkLibraryToCollection(collectionId, libraryId) {
+            const res = await fetch(`${url}/rest/v1/collection_libraries`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                collection_id: collectionId,
+                library_id: libraryId,
+              }),
+            });
+            if (!res.ok) {
+              throw new Error(
+                `Failed to link library to collection (${res.status}): ${await res.text()}`,
+              );
+            }
           },
 
           trackCategoryName(name) {
