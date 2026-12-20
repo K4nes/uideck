@@ -107,8 +107,8 @@ describe("Supabase row mappers & screenshot paths", () => {
       enrichment_status: "ready",
       enrichment_meta: {
         version: 1,
-        model: "gemini-decision-2",
-        sources: { pricing: "decision_api", stack: "dom_heuristic" },
+        model: null,
+        sources: { pricing: "dom_heuristic", stack: "dom_heuristic" },
         confidence: 0.92,
         userEditedFields: ["personalNote"],
         lastEnrichedAt: CREATED_AT,

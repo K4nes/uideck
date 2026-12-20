@@ -176,8 +176,6 @@ export type PersonalNote = z.infer<typeof PersonalNoteSchema>;
 
 export const EnrichmentFieldSourceSchema = z.enum([
   "dom_heuristic",
-  "decision_api",
-  "flash_fallback",
   "user",
 ]);
 

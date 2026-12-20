@@ -11,10 +11,6 @@ export interface CategoryTokenInputProps {
   inputId?: string;
 }
 
-type SuggestionRow =
-  | { kind: "suggestion"; name: string; count: number }
-  | { kind: "custom"; name: string };
-
 function HighlightMatch({ text, query }: { text: string; query: string }) {
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) return <>{text}</>;
@@ -54,31 +50,14 @@ export function CategoryTokenInput({
     return lower.includes(normalizedQuery);
   });
 
-  const exactUnselectedMatch = matchingSuggestions.some(
-    (suggestion) => suggestion.name.toLowerCase() === normalizedQuery,
-  );
-  const customName = query.trim();
-  const showCustomRow =
-    normalizedQuery.length > 0 &&
-    !selectedLower.has(normalizedQuery) &&
-    !exactUnselectedMatch;
-
-  const rows: SuggestionRow[] = [
-    ...matchingSuggestions.map(
-      (suggestion): SuggestionRow => ({
-        kind: "suggestion",
-        name: suggestion.name,
-        count: suggestion.count,
-      }),
-    ),
-    ...(showCustomRow
-      ? ([{ kind: "custom", name: customName }] as SuggestionRow[])
-      : []),
-  ];
-
   const activeIndex =
-    rows.length === 0 ? -1 : Math.min(highlightedIndex, rows.length - 1);
-  const isPanelOpen = isFocused && !isDismissed && rows.length > 0;
+    matchingSuggestions.length === 0
+      ? -1
+      : Math.min(highlightedIndex, matchingSuggestions.length - 1);
+  const isPanelOpen =
+    isFocused &&
+    !isDismissed &&
+    (matchingSuggestions.length > 0 || normalizedQuery.length > 0);
 
   function addCategory(raw: string) {
     const trimmed = raw.trim();
@@ -104,34 +83,37 @@ export function CategoryTokenInput({
     }
 
     if (event.key === "ArrowDown") {
-      if (rows.length === 0) return;
+      if (matchingSuggestions.length === 0) return;
       event.preventDefault();
       if (isDismissed) {
         setIsDismissed(false);
         setHighlightedIndex(0);
         return;
       }
-      setHighlightedIndex((activeIndex + 1) % rows.length);
+      setHighlightedIndex((activeIndex + 1) % matchingSuggestions.length);
       return;
     }
 
     if (event.key === "ArrowUp") {
-      if (rows.length === 0) return;
+      if (matchingSuggestions.length === 0) return;
       event.preventDefault();
       if (isDismissed) {
         setIsDismissed(false);
         setHighlightedIndex(0);
         return;
       }
-      setHighlightedIndex((activeIndex - 1 + rows.length) % rows.length);
+      setHighlightedIndex(
+        (activeIndex - 1 + matchingSuggestions.length) %
+          matchingSuggestions.length,
+      );
       return;
     }
 
     if (event.key === "Enter") {
       event.preventDefault();
       if (!isDismissed && activeIndex >= 0) {
-        const row = rows[activeIndex];
-        if (row) addCategory(row.name);
+        const suggestion = matchingSuggestions[activeIndex];
+        if (suggestion) addCategory(suggestion.name);
       }
       return;
     }
@@ -196,56 +178,50 @@ export function CategoryTokenInput({
           }}
           onKeyDown={handleKeyDown}
           onKeyDownCapture={handleKeyDownCapture}
-          placeholder={value.length === 0 ? "Add category…" : ""}
-          aria-label="Add category"
+          placeholder={value.length === 0 ? "Select category…" : ""}
+          aria-label="Categories"
           className="flex-1 min-w-[100px] bg-transparent border-0 p-0 text-[14px] text-ink placeholder:text-ink-secondary focus:outline-none"
         />
       </div>
 
       {isPanelOpen ? (
-        <div
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-0.5 shadow-[0_16px_40px_rgba(0,0,0,0.48)]"
-        >
-          {rows.map((row, index) => {
-            const isActive = index === activeIndex;
-            return (
-              <button
-                key={`${row.kind}-${row.name}`}
-                type="button"
-                tabIndex={-1}
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setHighlightedIndex(index)}
-                onClick={() => addCategory(row.name)}
-                className={cn(
-                  "h-9 w-full px-2.5 rounded-control flex items-center justify-between gap-3 text-left text-[14px] text-ink cursor-pointer",
-                  isActive && "bg-tint",
-                )}
-              >
-                <span className="truncate">
-                  {row.kind === "custom" ? (
-                    <>
-                      Add “
-                      <span className="font-semibold text-accent">
-                        {row.name}
-                      </span>
-                      ”
-                    </>
-                  ) : (
-                    <HighlightMatch text={row.name} query={query} />
+        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-0.5 shadow-[0_16px_40px_rgba(0,0,0,0.48)]">
+          {matchingSuggestions.length === 0 ? (
+            <div className="h-9 px-2.5 flex items-center text-[13px] text-ink-secondary">
+              No matching category
+            </div>
+          ) : (
+            matchingSuggestions.map((suggestion, index) => {
+              const isActive = index === activeIndex;
+              return (
+                <button
+                  key={suggestion.name}
+                  type="button"
+                  tabIndex={-1}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setHighlightedIndex(index)}
+                  onClick={() => addCategory(suggestion.name)}
+                  className={cn(
+                    "h-9 w-full px-2.5 rounded-control flex items-center justify-between gap-3 text-left text-[14px] text-ink cursor-pointer",
+                    isActive && "bg-tint",
                   )}
-                </span>
-                {row.kind === "custom" || isActive ? (
-                  <span className="shrink-0 text-[11px] text-ink-secondary">
-                    Enter ↵
+                >
+                  <span className="truncate">
+                    <HighlightMatch text={suggestion.name} query={query} />
                   </span>
-                ) : (
-                  <span className="shrink-0 text-[12px] text-ink-secondary tabular-nums">
-                    {row.kind === "suggestion" ? row.count : ""}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                  {isActive ? (
+                    <span className="shrink-0 text-[11px] text-ink-secondary">
+                      Enter ↵
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-[12px] text-ink-secondary tabular-nums">
+                      {suggestion.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          )}
         </div>
       ) : null}
     </div>

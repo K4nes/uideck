@@ -6,12 +6,19 @@ import * as React from "react";
 import { Layers, Plug, Plus } from "reicon-react";
 import { useDeckStore } from "./deck-store";
 import { LibraryCard } from "./library-card";
+import { NewCategoryPopover } from "./new-category-popover";
 import { PricingFilterPopover } from "./pricing-filter-popover";
-import { filterLibraries, rankVisibleCategories } from "./vault-filters";
+import {
+  collectCategorySuggestions,
+  filterLibraries,
+  rankVisibleCategories,
+} from "./vault-filters";
 
 export function VaultGridView() {
   const {
     libraries,
+    customCategories,
+    createCategory,
     openDetailSheet,
     openAddUrlModal,
     setConnectExtensionOpen,
@@ -21,7 +28,19 @@ export function VaultGridView() {
     [],
   );
 
-  const categoryTabs = rankVisibleCategories(libraries, 6);
+  const allCategories = collectCategorySuggestions(libraries, customCategories);
+  const categoryTabs = rankVisibleCategories(
+    libraries,
+    6,
+    customCategories,
+    activeCategory,
+  );
+  const visibleTabKeys = new Set(
+    categoryTabs.map((tab) => tab.name.toLowerCase()),
+  );
+  const overflowCategories = allCategories.filter(
+    (category) => !visibleTabKeys.has(category.name.toLowerCase()),
+  );
   const effectiveCategory = categoryTabs.some(
     (tab) => tab.name === activeCategory,
   )
@@ -40,29 +59,39 @@ export function VaultGridView() {
   return (
     <>
       <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pt-4 pb-8 flex flex-wrap items-center justify-between gap-4">
-        <Tabs
-          value={effectiveCategory}
-          onValueChange={(value) => setActiveCategory(value ?? "All")}
-          className="min-w-0"
-        >
-          <TabsList
-            aria-label="Categories"
-            className="flex items-center gap-7 overflow-x-auto border-0 bg-transparent p-0"
+        <div className="flex items-center gap-6 min-w-0">
+          <Tabs
+            value={effectiveCategory}
+            onValueChange={(value) => setActiveCategory(value ?? "All")}
+            className="min-w-0"
           >
-            {categoryTabs.map((tab) => (
-              <TabsTab
-                key={tab.name}
-                value={tab.name}
-                className="group h-auto mb-0 bg-transparent border-0 p-0 inline-flex items-baseline gap-1.5 text-[14px] font-medium text-ink-secondary hover:text-ink data-selected:font-semibold data-selected:text-ink transition-colors cursor-pointer shrink-0"
-              >
-                <span>{tab.name}</span>
-                <span className="tabular-nums text-[14px] text-ink-secondary group-data-selected:text-accent">
-                  {tab.count}
-                </span>
-              </TabsTab>
-            ))}
-          </TabsList>
-        </Tabs>
+            <TabsList
+              aria-label="Categories"
+              className="flex items-center gap-7 overflow-x-auto border-0 bg-transparent p-0"
+            >
+              {categoryTabs.map((tab) => (
+                <TabsTab
+                  key={tab.name}
+                  value={tab.name}
+                  className="group h-auto mb-0 bg-transparent border-0 p-0 inline-flex items-baseline gap-1.5 text-[14px] font-medium text-ink-secondary hover:text-ink data-selected:font-semibold data-selected:text-ink transition-colors cursor-pointer shrink-0"
+                >
+                  <span>{tab.name}</span>
+                  <span className="tabular-nums text-[14px] text-ink-secondary group-data-selected:text-accent">
+                    {tab.count}
+                  </span>
+                </TabsTab>
+              ))}
+            </TabsList>
+          </Tabs>
+
+          <NewCategoryPopover
+            existingCategories={allCategories}
+            overflowCategories={overflowCategories}
+            activeCategory={effectiveCategory}
+            onCreateCategory={createCategory}
+            onSelectCategory={setActiveCategory}
+          />
+        </div>
 
         <PricingFilterPopover
           selectedPricing={selectedPricing}

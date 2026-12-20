@@ -32,6 +32,8 @@ const DEFAULT_CATEGORY_ORDER = new Map<string, number>(
 export function rankVisibleCategories(
   libraries: readonly LibraryWithCollections[],
   limit = VAULT_VISIBLE_CATEGORY_LIMIT,
+  customCategories: readonly string[] = [],
+  activeCategory?: string | null,
 ): CategoryTabItem[] {
   const counts = new Map<string, { name: string; count: number }>();
 
@@ -53,6 +55,15 @@ export function rankVisibleCategories(
     }
   }
 
+  for (const rawCategory of customCategories) {
+    const normalized = rawCategory.replace(/\s+/g, " ").trim();
+    if (!normalized) continue;
+    const key = normalized.toLowerCase();
+    if (!counts.has(key)) {
+      counts.set(key, { name: normalized, count: 0 });
+    }
+  }
+
   const ranked = Array.from(counts.values())
     .sort((a, b) => {
       if (b.count !== a.count) return b.count - a.count;
@@ -64,10 +75,22 @@ export function rankVisibleCategories(
       if (aDefault !== undefined) return -1;
       if (bDefault !== undefined) return 1;
       return a.name.localeCompare(b.name);
-    })
-    .slice(0, Math.max(0, limit));
+    });
 
-  return [{ name: "All", count: libraries.length }, ...ranked];
+  const visible = ranked.slice(0, Math.max(0, limit));
+  const activeKey = activeCategory?.trim().toLowerCase();
+  if (
+    activeKey &&
+    activeKey !== "all" &&
+    !visible.some((item) => item.name.toLowerCase() === activeKey)
+  ) {
+    const activeItem = counts.get(activeKey);
+    if (activeItem) {
+      visible.push(activeItem);
+    }
+  }
+
+  return [{ name: "All", count: libraries.length }, ...visible];
 }
 
 export function filterLibraries(
@@ -263,11 +286,21 @@ export function inferLibraryTitleFromDomain(domain: string): string {
 
 export function collectCategorySuggestions(
   libraries: readonly LibraryWithCollections[],
+  customCategories: readonly string[] = [],
 ): CategoryTabItem[] {
   const counts = new Map<string, { name: string; count: number }>();
 
   for (const tag of DEFAULT_CATEGORY_TAGS) {
     counts.set(tag.toLowerCase(), { name: tag, count: 0 });
+  }
+
+  for (const raw of customCategories) {
+    const normalized = raw.replace(/\s+/g, " ").trim();
+    if (!normalized) continue;
+    const key = normalized.toLowerCase();
+    if (!counts.has(key)) {
+      counts.set(key, { name: normalized, count: 0 });
+    }
   }
 
   for (const library of libraries) {

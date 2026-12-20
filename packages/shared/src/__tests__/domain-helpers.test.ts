@@ -31,7 +31,7 @@ describe("@uideck/shared pure domain helpers", () => {
     expect(handle).toMatch(/^[a-z]+-[a-z]+-\d{2}$/);
   });
 
-  it("never overwrites user-edited fields during AI enrichment merge", () => {
+  it("never overwrites user-edited fields during enrichment merge", () => {
     const merged = mergeEnrichmentRespectingUserEdits(
       {
         pricing: "paid",
@@ -55,12 +55,12 @@ describe("@uideck/shared pure domain helpers", () => {
         searchKeywords: ["Hero", "animated background"],
         meta: {
           version: 1,
-          model: "gemini-decision-2",
+          model: null,
           sources: {
-            pricing: "decision_api",
+            pricing: "dom_heuristic",
             stack: "dom_heuristic",
-            categories: "decision_api",
-            searchKeywords: "flash_fallback",
+            categories: "dom_heuristic",
+            searchKeywords: "dom_heuristic",
           },
           confidence: 0.91,
           userEditedFields: [],

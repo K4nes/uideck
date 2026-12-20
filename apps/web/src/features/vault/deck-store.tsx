@@ -45,6 +45,8 @@ export interface UpdateLibraryPatch {
 export interface DeckStoreContextValue {
   libraries: LibraryWithCollections[];
   collections: Collection[];
+  customCategories: string[];
+  createCategory: (name: string) => string;
   profile: DeckProfile;
   theme: "dark" | "light";
   setTheme: (theme: "dark" | "light") => void;
@@ -220,6 +222,37 @@ const INITIAL_EXTENSION_TOKENS: ExtensionTokenRecord[] = [
   },
 ];
 
+const CUSTOM_CATEGORIES_EVENT = "uideck:custom-categories-change";
+
+function readStoredCustomCategories(storageKey: string): string {
+  if (typeof window === "undefined") return "[]";
+  try {
+    return window.localStorage.getItem(storageKey) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+function subscribeCustomCategories(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener(CUSTOM_CATEGORIES_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(CUSTOM_CATEGORIES_EVENT, callback);
+  };
+}
+
+function parseCustomCategories(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === "string");
+  } catch {
+    return [];
+  }
+}
+
 export function DeckStoreProvider({
   initialData,
   children,
@@ -232,6 +265,16 @@ export function DeckStoreProvider({
   );
   const [collections, setCollections] = React.useState<Collection[]>(
     initialData.collections,
+  );
+  const customCategoriesKey = `uideck:custom-categories:${initialData.profile.id}`;
+  const rawCustomCategories = React.useSyncExternalStore(
+    subscribeCustomCategories,
+    () => readStoredCustomCategories(customCategoriesKey),
+    () => "[]",
+  );
+  const customCategories = React.useMemo(
+    () => parseCustomCategories(rawCustomCategories),
+    [rawCustomCategories],
   );
   const [theme, setThemeState] = React.useState<"dark" | "light">("dark");
 
@@ -288,6 +331,42 @@ export function DeckStoreProvider({
       noteTimers.clear();
     };
   }, []);
+
+  const createCategory = React.useCallback(
+    (rawName: string) => {
+      const normalized = rawName.replace(/\s+/g, " ").trim().slice(0, 40);
+      if (!normalized) return normalized;
+
+      const current = parseCustomCategories(
+        readStoredCustomCategories(customCategoriesKey),
+      );
+      const key = normalized.toLowerCase();
+      const existingInCustom = current.find(
+        (item) => item.toLowerCase() === key,
+      );
+      if (existingInCustom) return existingInCustom;
+
+      const existingInLibs = librariesRef.current
+        .flatMap((lib) => lib.categories)
+        .find((item) => item.trim().toLowerCase() === key);
+      if (existingInLibs) return existingInLibs.trim();
+
+      const next = [...current, normalized];
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(
+            customCategoriesKey,
+            JSON.stringify(next),
+          );
+          window.dispatchEvent(new Event(CUSTOM_CATEGORIES_EVENT));
+        } catch {
+          // Ignore quota/storage errors
+        }
+      }
+      return normalized;
+    },
+    [customCategoriesKey],
+  );
 
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -842,6 +921,8 @@ export function DeckStoreProvider({
     () => ({
       libraries,
       collections,
+      customCategories,
+      createCategory,
       profile,
       theme,
       setTheme,
@@ -878,6 +959,8 @@ export function DeckStoreProvider({
     [
       libraries,
       collections,
+      customCategories,
+      createCategory,
       profile,
       theme,
       setTheme,

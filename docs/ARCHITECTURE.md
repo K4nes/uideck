@@ -27,7 +27,7 @@
 | Validation | Zod `v4` (`4.6.7`) | Top-level `z.url()`, `z.email()`, `z.uuid()`; read `error.issues` |
 | Database, Auth & Storage | Supabase (`@supabase/ssr`) + Resend SMTP | Postgres + RLS + `screenshots` Storage bucket; Google OAuth + Email Magic Link ONLY |
 | Extension (Day 2) | WXT (MV3 + React + Tailwind) | `chrome.tabs.captureVisibleTab` + scoped Bearer token in `chrome.storage.local` |
-| AI Pipeline (Day 2) | `cheerio` + `gemini-decision-2` + `gemini-3.5-flash-lite` | Public library pages ONLY (never user notes or emails); never overwrite user-edited fields |
+| Metadata Crawl (Day 2) | `cheerio` DOM heuristics (no LLM) | Deterministic crawl for `search_keywords` + optional `pricing` / `stack` hints; categories are manual. Public library pages ONLY (never user notes or emails); never overwrite user-edited fields |
 
 ---
 
@@ -76,7 +76,7 @@ uideck/
 │   │       │   ├── vault/          # Grid, cards, category/pricing filters, Detail Sheet, Add URL, ⌘K Search, DB queries
 │   │       │   ├── collections/    # 3-tile shelf, New/Rename modals, Change Collection popover, DB queries
 │   │       │   ├── capture/        # Extension token SHA-256 mint/verify/revoke, Connect modal, /api/capture logic
-│   │       │   └── enrichment/     # cheerio heuristics, gemini-decision-2, 3.5-flash-lite fallback
+│   │       │   └── enrichment/     # Lightweight cheerio DOM heuristics & keyword indexing (no LLM)
 │   │       ├── lib/                # Infrastructure helpers: supabase/{client,server,admin}, screenshot API
 │   │       └── shared/             # Cross-feature UI primitives & theme tokens
 │   │           ├── lib/cn.ts
@@ -92,7 +92,7 @@ uideck/
 
 1. **Auth:** Google OAuth + Email Magic Link (via Resend custom SMTP) **only**. No passwords, no GitHub OAuth. Auto-generate a readable `profiles.username` on signup.
 2. **Extension Security:** Store only SHA-256 `token_hash` in `extension_tokens`; plaintext token shown once and stored solely in `chrome.storage.local`. Scopes locked to `capture:write` and `collections:read`.
-3. **AI Privacy & User Edits:** Never send `personal_note` or user emails to Gemini — public library pages only. Always merge AI results via `mergeEnrichmentRespectingUserEdits()` so user-edited fields are never overwritten.
+3. **Crawl Privacy & User Edits:** Never expose `personal_note` or user emails to external crawlers or services — public library pages only. Always merge crawled results via `mergeEnrichmentRespectingUserEdits()` so user-edited fields (`categories`, `pricing`, `stack`) are never overwritten.
 4. **Public Shelves:** `/u/:username/:slug` only renders collections with `is_public = true` and **never** exposes `personal_note`, user email, or internal `enrichment_meta`.
 5. **V2 Visual Guardrails:** Graphite Dark default (`#141416` canvas, `#1D1D20` surface, `#222226` tint, `#2997FF` accent, `1px` hairlines), Geist font, `4px` spacing grid, zero gradients, zero boxes-in-boxes, no helper subtitles, Pricing-only filter popover, existing-collections-only `Change collection` popover.
 
@@ -103,7 +103,7 @@ uideck/
 - **Async Request APIs:** Always `await params`, `await searchParams`, `await cookies()`, and `await headers()`.
 - **`proxy.ts`:** Use `apps/web/src/proxy.ts` instead of deprecated `middleware.ts` for Supabase session refresh and `/vault` protection.
 - **No dynamic caching leaks:** Keep user-private routes (`/vault`, `/api/*`) dynamic/authenticated; only cache genuinely public data where appropriate.
-- **Background enrichment:** Use Next.js `after()` inside `/api/libraries` and `/api/capture` so saves return fast while AI enrichment finishes asynchronously.
+- **Background indexing:** Use Next.js `after()` inside `/api/libraries` and `/api/capture` so saves return fast while the lightweight `cheerio` metadata crawl finishes asynchronously.
 
 ---
 
@@ -119,7 +119,7 @@ uideck/
 | **09 · Extension Tokens & Connect Modal** | `apps/web/src/features/capture/`, `apps/web/src/app/api/extension-tokens/` |
 | **10 · WXT Chrome Extension** | `apps/extension/` (imports `@uideck/shared`) |
 | **11 · `POST /api/capture` + Queue** | `apps/web/src/app/api/capture/`, `apps/web/src/app/api/extension/collections/`, `apps/web/src/features/capture/` |
-| **12 · Hybrid AI Pipeline** | `apps/web/src/features/enrichment/` |
+| **12 · Metadata & Keyword Crawl** | `apps/web/src/features/enrichment/` |
 | **13 · `⌘K` Instant Search Dialog** | `apps/web/src/features/vault/` |
 | **14 · Collections Shelf & Modals** | `apps/web/src/features/collections/`, `apps/web/src/app/vault/collections/`, `apps/web/src/app/api/collections/` |
 | **15 · `/` Landing Page** | `apps/web/src/app/page.tsx` + landing components |

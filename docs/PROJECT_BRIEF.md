@@ -28,23 +28,20 @@ Two weeks later, when building a new project:
      - Page **URL, title, favicon**, and visible text/navigation links.
    - Optionally pick a collection and add a multi-line personal note, hit `Enter`, and keep browsing.
 
-2. **Automatic AI Enrichment & Search Indexing (Backend)**
+2. **Lightweight Non-AI Metadata Crawl & Keyword Indexing (Backend)**
    - Uploads the homepage screenshot to storage.
-   - Performs a lightweight crawl of the site's `/components` or `/docs` navigation links (`fetch` + `cheerio`) when available.
-   - Runs a fast **Hybrid Classification Pipeline**:
-     1. **`cheerio` DOM heuristics first** (detect `--tw-` Tailwind classes, `framer-motion` / `motion.dev`, `gsap`, `THREE` / `WebGL`, `data-radix-*`, `/pricing` snippets, and harvest nav/component slugs for high-precision `search_keywords`).
-     2. **`gemini-decision-2` (Decisions API)** in **one batched request per library** (zero output tokens, `10,000 RPD` free tier, typed `choice` / `noul` confidence scores — no JSON parsing) to classify:
-        - **Pricing:** `Free` | `Freemium` | `Paid`
-        - **Tech Stack:** `Tailwind`, `Motion`, `GSAP`, `WebGL`, `Radix`
-        - **Best For (Categories):** `Landing Pages`, `Animations`, `Backgrounds`, `Forms`, `Dashboards`
-     3. **`gemini-3.5-flash-lite` structured JSON fallback** (`minimal` thinking) only when confidence is low or crawled `search_keywords` are sparse — auto-extracting hidden backend-only component & specialty terms (`"animated background"`, `"marquee"`, `"pricing"`) for instant search without cluttering cards or drawers with chip lists. *(Send public library pages only, never user notes or emails.)*
+   - Performs a lightweight crawl of the site's `/components` or `/docs` navigation links (`fetch` + `cheerio`, plus extension-captured DOM signals when available) — **no LLM or decision model**.
+   - Extracts deterministic metadata only:
+     1. **`search_keywords`:** Harvests meta description, headings, and nav/component link slugs (e.g., `"animated background"`, `"marquee"`, `"pricing"`, `"bento-grid"`) for instant search without cluttering cards or drawers with chip lists.
+     2. **Optional `pricing` & `stack` hints:** Uses lightweight DOM heuristics (detect `--tw-` Tailwind classes, `framer-motion` / `motion.dev`, `gsap`, `THREE` / `WebGL`, `data-radix-*`, and `/pricing` snippets). Never overwrites user-edited fields.
+     3. **Manual Categories:** Categories (`Landing Pages`, `Animations`, `Backgrounds`, `Forms`, `Dashboards`, plus custom tags) are created **only from the inline `+` popover in the Vault category bar** (Variant A1) and stay **optional at capture time** so 1-click saving stays fast. `Edit details` selects from existing categories only (no inline category creation there). *(Crawl public library pages only, never user notes or emails.)*
 
 3. **Search by What You Need, Not the Library Name (Web App)**
-   - **Visual Vault Grid:** Clean `16:10` homepage snapshots of all your saved libraries with text-only titles and quiet pricing labels, plus dedicated **Empty** and **AI Indexing** states.
+   - **Visual Vault Grid:** Clean `16:10` homepage snapshots of all your saved libraries with text-only titles and quiet pricing labels, plus dedicated **Empty** and **Indexing** states.
    - **Instant Search Dialog:** Search `"animated background"`, `"marquee"`, or `"free forms"` directly from the top bar and see crisp `thumbnail + Name + domain + pricing` matches immediately.
-   - **Category Tabs & Compact Filter Popover:** Category tabs left (`All`, `Landing Pages`, `Animations`, `Backgrounds`, `Forms`, `Dashboards`) + compact `Filter` button right opening an anchored popover for **Pricing** (`Free`, `Freemium`, `Paid`).
+   - **Category Tabs, Inline `+` Popover & Compact Filter Popover:** Category tabs left (`All`, `Landing Pages`, `Animations`, `Backgrounds`, `Forms`, `Dashboards`) followed by a quiet `+` button opening an anchored `272px` popover to create new categories and jump to overflow categories + compact `Filter` button right opening an anchored popover for **Pricing** (`Free`, `Freemium`, `Paid`).
    - **Floating Right Detail Sheet (`480px`) & Manage Flows:** Click any card to view its `16:10` preview, `Pricing`, `Stack`, `Collection` picker, clearly labeled editable **`Note`** field, `Open` CTA, and `···` manage menu (`Edit details`, `Change collection`, `Delete`):
-     - **Edit Details (in-place inside the `480px` sheet):** Compact preview with `Refresh snapshot`, `Name`, `URL`, `Free | Freemium | Paid` segmented control, scalable **Token Input + Typeahead `Categories`** (`Enter ↵` to add, `×` / `Backspace` to remove), `Stack`, and multi-line `Note`.
+     - **Edit Details (in-place inside the `480px` sheet):** Compact preview with `Refresh snapshot`, `Name`, `URL`, `Free | Freemium | Paid` segmented control, **Token Input + Typeahead `Categories`** (assigns from existing categories only; `×` / `Backspace` to remove — new categories are created from the Vault category bar `+` popover), `Stack`, and multi-line `Note`.
      - **Change Collection (anchored `272px` popover):** Searchable list (`Find collection…`) of existing collections with checkmarks, subtle public globe indicators, and item counts strictly for arranging an item into collections.
    - **Visual Collections Shelf & Management:** Cosmos-style 3-tile collage cards with subtle accent globe icons on public shelves, a muted dashed `+ New Collection` tile opening a `440px` centered modal (`Private | Public` segmented control + live `/u/<username>/<slug>` preview), Collection Detail (`Public` toggle, `Copy link`, `Filter`, `···` menu with `Rename` modal + live slug preview and `Delete collection`), and an empty state.
 
@@ -63,13 +60,12 @@ Two weeks later, when building a new project:
 | **Database, Auth & Storage** | **Supabase** (Postgres + Auth + Storage) + **Resend SMTP** | Relational data, Google OAuth + passwordless Email Magic Link (via Resend custom SMTP to avoid Supabase's 2/hr built-in cap), and screenshot hosting. |
 | **Web Screenshot Capture** | **Managed Screenshot API** (`Microlink` / `ScreenshotOne` / `Cloudflare Browser Rendering`) | Reliable 1-call `1440×900` capture for Web App `Add URL` and `Refresh snapshot` without serverless Chromium bloat. |
 | **Chrome Extension** | **WXT** (Manifest V3 + React + Tailwind) | Instant HMR, TypeScript native, clean MV3 setup with local `captureVisibleTab`. |
-| **AI Classification & Tagging** | **`gemini-decision-2`** (Decisions API) + **`gemini-3.5-flash-lite`** fallback | 1 batched prefill call with **0 output tokens** (`200 RPM / 10K RPD` free tier) for `pricing`, `stack`, and `categories`; `gemini-3.5-flash-lite` structured JSON only for low-confidence fallback & sparse `search_keywords`. |
-| **Metadata Crawl** | `fetch` + **cheerio** | Fast HTML parsing to pull `/docs` / `/components` navigation items and stack/pricing signals. |
+| **Metadata & Keyword Indexing** | `fetch` + **`cheerio`** DOM heuristics (no LLM) | Deterministic crawl for `title`, hidden `search_keywords` (headings, meta description, `/components` & `/docs` slugs), and optional `pricing` / `stack` hints. Categories stay user-managed. |
 
 ### Core Data Model (MVP)
 
 - **`profiles`**: `id` (`user_id`), `username` (auto-generated random readable handle on first sign-up, e.g. `quiet-moss-42`, editable later), `created_at`
-- **`libraries`**: `id`, `user_id`, `url`, `domain`, `name`, `screenshot_url`, `pricing` (`free | freemium | paid`), `stack` (`text[]`), `categories` (`text[]` — extensible; users can add custom categories via Token Input + Typeahead; Vault bar shows `All` + top 5–6 most-used), `search_keywords` (`text[]` — backend-indexed components & specialty terms for instant search), `personal_note`, `enrichment_status` (`pending | ready | failed`), `enrichment_meta` (`jsonb` — confidence/model/source provenance; never overwrite user-edited fields), `created_at`
+- **`libraries`**: `id`, `user_id`, `url`, `domain`, `name`, `screenshot_url`, `pricing` (`free | freemium | paid`), `stack` (`text[]`), `categories` (`text[]` — user-managed & extensible via Token Input + Typeahead; Vault bar shows `All` + top 5–6 most-used), `search_keywords` (`text[]` — crawled component & specialty terms for instant search), `personal_note`, `enrichment_status` (`pending | ready | failed`), `enrichment_meta` (`jsonb` — crawl/source provenance; never overwrite user-edited fields), `created_at`
 - **`collections`**: `id`, `user_id`, `name`, `slug`, `is_public`, `created_at`
 - **`collection_libraries`**: `collection_id`, `library_id` *(many-to-many: a library can belong to multiple collections; Detail Sheet displays `Hero & Shaders, +1` when in multiple)*
 - **`extension_tokens`**: `id`, `user_id`, `token_hash` (SHA-256), `label`, `scopes` (`capture:write`, `collections:read`), `last_used_at`, `revoked_at`, `created_at`
@@ -113,10 +109,10 @@ Two weeks later, when building a new project:
 
 ## 5. 7-Day Buildathon Roadmap
 
-- **Day 1 — Design System & Static UI:** Lock V2 tokens (Graphite Dark + Gallery Light) and build the interactive UI shell (Split Auth + Magic Link screens, Vault grid + Empty/AI Indexing states, Detail Sheet + Manage/Edit/Change Collection, Search Dialog, Filter Popover, Add URL Modal, Collections Shelf, New/Rename Collection Modals, Account Menu, Connect Extension Modal, and Extension Popup states).
+- **Day 1 — Design System & Static UI:** Lock V2 tokens (Graphite Dark + Gallery Light) and build the interactive UI shell (Split Auth + Magic Link screens, Vault grid + Empty/Indexing states, Detail Sheet + Manage/Edit/Change Collection, Search Dialog, Filter Popover, Add URL Modal, Collections Shelf, New/Rename Collection Modals, Account Menu, Connect Extension Modal, and Extension Popup states).
 - **Day 2 — Core Scaffold & Database:** Initialize Next.js + Tailwind + shadcn/ui + Supabase (`libraries`, `collections`, `collection_libraries`, `extension_tokens`, Storage bucket, Google OAuth + Email Magic Link Auth) and manual `Add URL` CRUD.
 - **Day 3 — Chrome Extension (WXT):** Build 1-click `captureVisibleTab` + DOM metadata scrape + scoped Bearer token (`extension_tokens`) Connect Extension flow & authenticated capture endpoint (including Not Connected & Saved ✓ states).
-- **Day 4 — AI Classification Pipeline:** Wire `cheerio` DOM heuristics + batched **`gemini-decision-2`** (Decisions API) for `pricing`, `stack`, and `categories` + `gemini-3.5-flash-lite` fallback for sparse `search_keywords` and low-confidence fields, with clean enriching shimmer states.
+- **Day 4 — Lightweight Metadata Crawl:** Wire `fetch` + `cheerio` DOM heuristics (plus extension DOM signals) to populate `search_keywords` and optional `pricing` / `stack` hints while keeping `categories` manual, with clean indexing shimmer states.
 - **Day 5 — Search & Collections:** Connect instant search, Pricing Filter Popover, Collections Shelf (`Private | Public`), `Copy link`, and manage actions (`Edit`, `Delete`, `Change collection`).
 - **Day 6 — Polish & Public Shared Shelf:** Add empty states, keyboard navigation, theme toggle, and read-only `/u/:username/:slug` public collection view.
 - **Day 7 — Seed, Deploy & Demo:** Clip 25–30 real UI libraries, QA end-to-end, deploy to Vercel, and record a crisp 60-second demo.

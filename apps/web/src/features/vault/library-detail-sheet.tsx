@@ -55,6 +55,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
   const {
     collections,
     libraries,
+    customCategories,
     updateLibrary,
     updateLibraryNote,
     refreshLibrarySnapshot,
@@ -76,8 +77,8 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
   const [draftNote, setDraftNote] = React.useState("");
 
   const categorySuggestions = React.useMemo(
-    () => collectCategorySuggestions(libraries),
-    [libraries],
+    () => collectCategorySuggestions(libraries, customCategories),
+    [libraries, customCategories],
   );
 
   function startEdit() {

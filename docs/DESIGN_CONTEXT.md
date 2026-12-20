@@ -16,8 +16,8 @@
 | **Auth (Extension)** | **Option B — Scoped Bearer Token** (`extension_tokens`, SHA-256 hash) | Scopes `capture:write`, `collections:read`. Stored solely in `chrome.storage.local` via `externally_connectable` or one-time copy-paste. |
 | **Public Handle** | **Auto-generated random readable handle** (`profiles.username`) | Generated silently on first sign-up (e.g., `quiet-moss-42`), editable later. Zero email exposure, zero onboarding friction. |
 | **Collections** | **Many-to-Many** (`collection_libraries` join table) | One library can belong to multiple collections; Detail Sheet shows `Hero & Shaders, +1` when assigned to multiple. |
-| **Categories** | **User-Extensible via Token Input + Typeahead** | Typing + `Enter ↵` adds/creates categories; Vault top bar shows `All` + top 5–6 most-used categories, rest searchable in `⌘K`. |
-| **AI Classification Pipeline** | **Hybrid:** `cheerio` DOM rules → **`gemini-decision-2`** (Decisions API) → **`gemini-3.5-flash-lite`** fallback | 1 batched prefill call on `gemini-decision-2` (**0 output tokens**, `200 RPM / 50K TPM / 10K RPD` free tier, no JSON parsing) classifies `pricing`, `stack`, and `categories`. Use `gemini-3.5-flash-lite` (`minimal` thinking) only when confidence is low or crawled `search_keywords` are sparse. *(Note: `gemini-2.5-flash` is deprecated and routes to `3.5-flash-lite`; `text-embedding-004` is shut down.)* Store provenance in `enrichment_meta` JSONB, never overwrite user-edited fields, and send public library pages only. |
+| **Categories** | **Manual — Vault Bar Inline `+` Popover (Variant A1)** | Created **only** via the quiet `+` button in the Vault category bar (`272px` anchored popover with live preview row + overflow category counts; see Doop frame `qcW-op2xi1`). Optional at capture time so 1-click saving stays fast. `03c Edit Details` Token Input + Typeahead assigns from **existing categories only** (no inline creation inside `Edit details`). |
+| **Metadata & Keyword Indexing** | **Non-AI `cheerio` DOM crawl (no LLM / decision model)** | Replaced the earlier `gemini-decision-2` + `gemini-3.5-flash-lite` plan as overkill for v0.1. A lightweight `fetch` + `cheerio` crawl (plus extension DOM signals) extracts `title`, `search_keywords` (meta description, headings, `/components` & `/docs` slugs), and optional `pricing` / `stack` hints. Store crawl provenance in `enrichment_meta` JSONB, never overwrite user-edited fields, and crawl public library pages only. |
 | **Delete Actions** | Lightweight **`360px` destructive confirm dialogs** (`#FF453A`) | Match `08` / `09c` modal tokens during implementation (`Delete library` / `Delete collection`). |
 
 ---
@@ -67,7 +67,7 @@ Never violate or re-add any of the following:
    - **100% unobstructed sunlit studio photograph** (`https://doop.design/a/TiGCoi_PEf.png`) — **zero corner pills, badges, captions, or gradient overlays** on the image.
 8. **Photography Taste:** User rejected sterile dark-void CGI/glass/abstract renders and artificial props. Keep editorial photography 100% real-world, warm natural daylight, authentic film texture (user has `sunlit-studio-still.png` saved locally for `apps/web/public/images/`).
 9. **`03d Change Collection`:** Strictly for arranging an item into existing collections — **no `+ New collection` button** inside the popover.
-10. **`03c Edit Details`:** Uses **V2 Token Input + Typeahead** for `Categories` (never wrapping static pill buttons).
+10. **`03c Edit Details`:** Uses **V2 Token Input + Typeahead** for `Categories` to pick from **existing categories only** (never wrapping static pill buttons, and **no inline create** inside `Edit details` — new categories are created from the Vault category bar `+` popover).
 11. **Real V2 UI in Demos:** Always embed/reuse actual locked `UIDeck UI v2` screens and `<doop-use>` components (`V2TopBar`, `V2NavTab`, `V2Button`, `V2LibraryItem`, `V2FilterToggle`)—never generic SaaS mockups.
 
 ---
@@ -92,7 +92,7 @@ Never violate or re-add any of the following:
 - **Row 2 (`y=1420`) · Vault, States, Search & Filter (Graphite Dark)**
   - `Rgstjskh_2` — `01 Main Vault` *(1440×1220 · Prototype start frame)*
   - `8txv_I2qhD` — `01b Main Vault (Empty)`
-  - `FXHl7BeaMg` — `01c Main Vault (AI Indexing)`
+  - `FXHl7BeaMg` — `01c Main Vault (Indexing)` *(historical Doop frame name: `01c Main Vault (AI Indexing)`)*
   - `HTcLyzF7j3` — `02 Search Dialog` *(`⌘K`)*
   - `iw-62-Uw-a` — `07 Filter Popover` *(Pricing-only)*
 - **Row 3 (`y=3000`) · Detail Sheet & Manage Flows (Graphite Dark)**
