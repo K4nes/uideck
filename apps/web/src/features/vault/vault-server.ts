@@ -13,12 +13,18 @@ import {
 } from "@/lib/supabase/mappers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+export interface CategoryRecord {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
 export interface VaultInitialData {
   userEmail: string;
   profile: UserProfile;
   libraries: LibraryWithCollections[];
   collections: Collection[];
-  categories: string[];
+  categories: CategoryRecord[];
 }
 
 type SupabaseServerClient = Awaited<
@@ -110,7 +116,7 @@ export async function loadVaultInitialData(): Promise<VaultInitialData> {
         .select("collection_id, library_id"),
       supabase
         .from("categories")
-        .select("name")
+        .select("id, name, created_at")
         .eq("user_id", user.id)
         .order("created_at", { ascending: true }),
     ]);
@@ -160,6 +166,10 @@ export async function loadVaultInitialData(): Promise<VaultInitialData> {
     profile,
     libraries,
     collections,
-    categories: (categoriesResult.data ?? []).map((row) => row.name),
+    categories: (categoriesResult.data ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      createdAt: row.created_at,
+    })),
   };
 }

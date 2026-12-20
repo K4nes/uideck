@@ -11,7 +11,9 @@ import {
 } from "@uideck/shared";
 import * as React from "react";
 import { ensureUniqueCollectionSlug } from "./vault-filters";
-import type { VaultInitialData } from "./vault-server";
+import type { CategoryRecord, VaultInitialData } from "./vault-server";
+
+export type { CategoryRecord } from "./vault-server";
 
 export interface DeckProfile {
   id: string;
@@ -47,7 +49,10 @@ export interface DeckStoreContextValue {
   libraries: LibraryWithCollections[];
   collections: Collection[];
   customCategories: string[];
+  categoryRecords: CategoryRecord[];
   createCategory: (name: string) => Promise<string>;
+  renameCategory: (id: string, name: string) => Promise<CategoryRecord>;
+  deleteCategory: (id: string) => Promise<void>;
   profile: DeckProfile;
   theme: "dark" | "light";
   setTheme: (theme: "dark" | "light") => void;
@@ -254,7 +259,13 @@ function buildUpdateBody(patch: UpdateLibraryPatch): {
 }
 
 interface CategoryResponseBody extends ApiErrorPayload {
-  category: { id: string; name: string; createdAt: string };
+  category: CategoryRecord;
+}
+
+interface DeleteCategoryResponseBody extends ApiErrorPayload {
+  deleted?: true;
+  id?: string;
+  name?: string;
 }
 
 export function DeckStoreProvider({
@@ -270,8 +281,12 @@ export function DeckStoreProvider({
   const [collections, setCollections] = React.useState<Collection[]>(
     initialData.collections,
   );
-  const [customCategories, setCustomCategories] = React.useState<string[]>(
-    initialData.categories,
+  const [categoryRecords, setCategoryRecords] = React.useState<
+    CategoryRecord[]
+  >(initialData.categories);
+  const customCategories = React.useMemo(
+    () => categoryRecords.map((record) => record.name),
+    [categoryRecords],
   );
   const theme = React.useSyncExternalStore(
     subscribeTheme,
@@ -302,7 +317,7 @@ export function DeckStoreProvider({
 
   const librariesRef = React.useRef(libraries);
   const collectionsRef = React.useRef(collections);
-  const customCategoriesRef = React.useRef(customCategories);
+  const categoryRecordsRef = React.useRef(categoryRecords);
   const mountedRef = React.useRef(true);
   const extensionTokensSeqRef = React.useRef(0);
   const noteTimersRef = React.useRef<Map<string, number>>(new Map());
@@ -342,6 +357,120 @@ export function DeckStoreProvider({
     };
   }, []);
 
+  const replaceLibraries = React.useCallback(
+    (next: LibraryWithCollections[]) => {
+      librariesRef.current = next;
+      setLibraries(next);
+    },
+    [],
+  );
+
+  const pendingIdsKey = libraries
+    .filter((item) => item.enrichmentStatus === "pending")
+    .map((item) => item.id)
+    .sort()
+    .join(",");
+
+  React.useEffect(() => {
+    if (!pendingIdsKey) return;
+
+    const pendingIds = new Set(pendingIdsKey.split(","));
+    let attempts = 0;
+    const MAX_ATTEMPTS = 10;
+    const POLL_INTERVAL_MS = 3000;
+    let cancelled = false;
+    let timerId: number | null = null;
+    const controller = new AbortController();
+
+    async function poll() {
+      if (cancelled || attempts >= MAX_ATTEMPTS) return;
+      attempts += 1;
+
+      try {
+        const response = await fetch("/api/libraries", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!response.ok || cancelled) return;
+
+        const payload = (await response.json()) as {
+          libraries?: LibraryWithCollections[];
+        };
+        if (cancelled || !Array.isArray(payload.libraries)) return;
+
+        const byId = new Map(payload.libraries.map((lib) => [lib.id, lib]));
+        let changed = false;
+
+        const next = librariesRef.current.map((current) => {
+          if (!pendingIds.has(current.id) || current.enrichmentStatus !== "pending") {
+            return current;
+          }
+          const remote = byId.get(current.id);
+          if (!remote || remote.enrichmentStatus === "pending") {
+            return current;
+          }
+          changed = true;
+          const userEdited = new Set(
+            current.enrichmentMeta?.userEditedFields ?? [],
+          );
+          return {
+            ...current,
+            pricing: userEdited.has("pricing") ? current.pricing : remote.pricing,
+            searchKeywords: remote.searchKeywords,
+            enrichmentStatus: remote.enrichmentStatus,
+            enrichmentMeta: remote.enrichmentMeta,
+            screenshotUrl: current.screenshotUrl ?? remote.screenshotUrl,
+          };
+        });
+
+        if (changed && mountedRef.current) {
+          replaceLibraries(next);
+        }
+
+        const stillPending = next.some(
+          (item) =>
+            pendingIds.has(item.id) && item.enrichmentStatus === "pending",
+        );
+        if (!stillPending || attempts >= MAX_ATTEMPTS || cancelled) {
+          return;
+        }
+      } catch {
+        if (cancelled) return;
+      }
+
+      if (!cancelled && attempts < MAX_ATTEMPTS) {
+        timerId = window.setTimeout(() => {
+          void poll();
+        }, POLL_INTERVAL_MS);
+      }
+    }
+
+    timerId = window.setTimeout(() => {
+      void poll();
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [pendingIdsKey, replaceLibraries]);
+
+  const replaceCollections = React.useCallback((next: Collection[]) => {
+    collectionsRef.current = next;
+    setCollections(next);
+  }, []);
+
+  const replaceCategoryRecords = React.useCallback(
+    (next: CategoryRecord[]) => {
+      categoryRecordsRef.current = next;
+      setCategoryRecords(next);
+    },
+    [],
+  );
+
   const createCategory = React.useCallback(
     async (rawName: string): Promise<string> => {
       const normalized = rawName.replace(/\s+/g, " ").trim().slice(0, 40);
@@ -350,10 +479,10 @@ export function DeckStoreProvider({
       }
 
       const key = normalized.toLowerCase();
-      const existingInCustom = customCategoriesRef.current.find(
-        (item) => item.toLowerCase() === key,
+      const existingInCustom = categoryRecordsRef.current.find(
+        (item) => item.name.toLowerCase() === key,
       );
-      if (existingInCustom) return existingInCustom;
+      if (existingInCustom) return existingInCustom.name;
 
       const existingInLibs = librariesRef.current
         .flatMap((lib) => lib.categories)
@@ -376,22 +505,144 @@ export function DeckStoreProvider({
         throw new Error(errorMessage(payload, "Failed to create category"));
       }
 
-      const createdName = payload.category.name;
+      const created = payload.category;
       if (
-        !customCategoriesRef.current.some(
-          (item) => item.toLowerCase() === createdName.toLowerCase(),
+        !categoryRecordsRef.current.some(
+          (item) =>
+            item.id === created.id ||
+            item.name.toLowerCase() === created.name.toLowerCase(),
         )
       ) {
-        const next = [...customCategoriesRef.current, createdName];
-        customCategoriesRef.current = next;
+        const next = [...categoryRecordsRef.current, created];
+        categoryRecordsRef.current = next;
         if (mountedRef.current) {
-          setCustomCategories(next);
+          setCategoryRecords(next);
         }
       }
 
-      return createdName;
+      return created.name;
     },
     [],
+  );
+
+  const renameCategory = React.useCallback(
+    async (id: string, rawName: string): Promise<CategoryRecord> => {
+      const normalized = rawName.replace(/\s+/g, " ").trim().slice(0, 40);
+      if (!normalized) {
+        throw new Error("Enter a category name");
+      }
+
+      let response: Response;
+      try {
+        response = await fetch(`/api/categories/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: normalized }),
+        });
+      } catch {
+        throw new Error("Failed to rename category");
+      }
+
+      const payload = await readPayload<CategoryResponseBody>(response);
+      if (!response.ok || !payload.category) {
+        throw new Error(errorMessage(payload, "Failed to rename category"));
+      }
+
+      const updated = payload.category;
+      if (!mountedRef.current) return updated;
+
+      const previousRecord = categoryRecordsRef.current.find(
+        (item) => item.id === id,
+      );
+      replaceCategoryRecords(
+        categoryRecordsRef.current.map((item) =>
+          item.id === id ? updated : item,
+        ),
+      );
+
+      if (previousRecord) {
+        const previousKey = previousRecord.name.trim().toLowerCase();
+        const nextKey = updated.name.trim().toLowerCase();
+        replaceLibraries(
+          librariesRef.current.map((library) => {
+            if (
+              !library.categories.some(
+                (item) => item.trim().toLowerCase() === previousKey,
+              )
+            ) {
+              return library;
+            }
+            const seen = new Set<string>();
+            const nextCategories: string[] = [];
+            for (const item of library.categories) {
+              const itemKey = item.trim().toLowerCase();
+              const candidate =
+                itemKey === previousKey || itemKey === nextKey
+                  ? updated.name
+                  : item;
+              const candidateKey = candidate.trim().toLowerCase();
+              if (seen.has(candidateKey)) continue;
+              seen.add(candidateKey);
+              nextCategories.push(candidate);
+            }
+            return { ...library, categories: nextCategories };
+          }),
+        );
+      }
+
+      return updated;
+    },
+    [replaceCategoryRecords, replaceLibraries],
+  );
+
+  const deleteCategory = React.useCallback(
+    async (id: string): Promise<void> => {
+      let response: Response;
+      try {
+        response = await fetch(`/api/categories/${id}`, {
+          method: "DELETE",
+        });
+      } catch {
+        throw new Error("Failed to delete category");
+      }
+
+      const payload = await readPayload<DeleteCategoryResponseBody>(response);
+      if (!response.ok) {
+        throw new Error(errorMessage(payload, "Failed to delete category"));
+      }
+      if (!mountedRef.current) return;
+
+      const deletedName =
+        payload.name ??
+        categoryRecordsRef.current.find((item) => item.id === id)?.name ??
+        null;
+
+      replaceCategoryRecords(
+        categoryRecordsRef.current.filter((item) => item.id !== id),
+      );
+
+      if (deletedName) {
+        const deletedKey = deletedName.trim().toLowerCase();
+        replaceLibraries(
+          librariesRef.current.map((library) => {
+            if (
+              !library.categories.some(
+                (item) => item.trim().toLowerCase() === deletedKey,
+              )
+            ) {
+              return library;
+            }
+            return {
+              ...library,
+              categories: library.categories.filter(
+                (item) => item.trim().toLowerCase() !== deletedKey,
+              ),
+            };
+          }),
+        );
+      }
+    },
+    [replaceCategoryRecords, replaceLibraries],
   );
 
   React.useEffect(() => {
@@ -404,19 +655,6 @@ export function DeckStoreProvider({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  const replaceLibraries = React.useCallback(
-    (next: LibraryWithCollections[]) => {
-      librariesRef.current = next;
-      setLibraries(next);
-    },
-    [],
-  );
-
-  const replaceCollections = React.useCallback((next: Collection[]) => {
-    collectionsRef.current = next;
-    setCollections(next);
   }, []);
 
   const clearNoteTimer = React.useCallback((libraryId: string) => {
@@ -1117,7 +1355,10 @@ export function DeckStoreProvider({
       libraries,
       collections,
       customCategories,
+      categoryRecords,
       createCategory,
+      renameCategory,
+      deleteCategory,
       profile,
       theme,
       setTheme,
@@ -1160,7 +1401,10 @@ export function DeckStoreProvider({
       libraries,
       collections,
       customCategories,
+      categoryRecords,
       createCategory,
+      renameCategory,
+      deleteCategory,
       profile,
       theme,
       setTheme,

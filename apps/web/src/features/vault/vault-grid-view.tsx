@@ -18,7 +18,10 @@ export function VaultGridView() {
   const {
     libraries,
     customCategories,
+    categoryRecords,
     createCategory,
+    renameCategory,
+    deleteCategory,
     openDetailSheet,
     openAddUrlModal,
     setConnectExtensionOpen,
@@ -40,6 +43,13 @@ export function VaultGridView() {
   }, []);
 
   const allCategories = collectCategorySuggestions(libraries, customCategories);
+  const recordByKey = new Map(
+    categoryRecords.map((record) => [record.name.toLowerCase(), record]),
+  );
+  const manageableCategories = allCategories.map((category) => ({
+    ...category,
+    id: recordByKey.get(category.name.toLowerCase())?.id ?? null,
+  }));
   const categoryTabs = rankVisibleCategories(
     libraries,
     6,
@@ -110,9 +120,11 @@ export function VaultGridView() {
           </div>
 
           <NewCategoryPopover
-            existingCategories={allCategories}
+            existingCategories={manageableCategories}
             activeCategory={effectiveCategory}
             onCreateCategory={createCategory}
+            onRenameCategory={renameCategory}
+            onDeleteCategory={deleteCategory}
             onSelectCategory={setActiveCategory}
           />
         </div>
