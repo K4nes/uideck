@@ -20,7 +20,7 @@ const HERO_CATEGORIES = [
 const HERO_LIBRARIES = [
   {
     name: "Magic UI",
-    pricing: "Freemium",
+    pricing: "Paid",
     screenshot: "/images/samples/magic-ui.avif",
   },
   {
@@ -30,7 +30,7 @@ const HERO_LIBRARIES = [
   },
   {
     name: "Aceternity UI",
-    pricing: "Freemium",
+    pricing: "Paid",
     screenshot: "/images/samples/aceternity-ui.avif",
   },
   {
@@ -40,7 +40,7 @@ const HERO_LIBRARIES = [
   },
   {
     name: "Cult UI",
-    pricing: "Freemium",
+    pricing: "Paid",
     screenshot: "/images/samples/cult-ui.avif",
   },
   {
@@ -59,9 +59,9 @@ const FEATURES = [
   },
   {
     value: "tagging",
-    title: "Auto Pricing & Stack Tagging",
+    title: "Pricing & Categories",
     description:
-      "Reads public docs and nav links to classify Free, Freemium, Paid, and tech stack automatically.",
+      "Tag libraries as Free or Paid, organize custom categories, and find components in seconds.",
   },
   {
     value: "collections",
@@ -118,7 +118,7 @@ const PUBLIC_LIBRARIES = [
   },
   {
     name: "Magic UI",
-    pricing: "Freemium",
+    pricing: "Paid",
     screenshot: "/images/samples/magic-ui.avif",
   },
   {
@@ -128,7 +128,7 @@ const PUBLIC_LIBRARIES = [
   },
   {
     name: "Cult UI",
-    pricing: "Freemium",
+    pricing: "Paid",
     screenshot: "/images/samples/cult-ui.avif",
   },
 ] as const;
@@ -244,8 +244,6 @@ function TaggingStage() {
         <div className="grid grid-cols-[84px_1fr] gap-x-3 gap-y-3 text-[14px] leading-[1.45]">
           <span className="text-ink-secondary">Pricing</span>
           <span className="text-ink">Free</span>
-          <span className="text-ink-secondary">Stack</span>
-          <span className="text-ink">Tailwind · Motion · GSAP · WebGL</span>
           <span className="text-ink-secondary">Collection</span>
           <span className="text-ink">Hero &amp; Shaders</span>
           <span className="text-ink-secondary">Note</span>

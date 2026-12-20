@@ -17,6 +17,7 @@
 | **Public Handle** | **Auto-generated random readable handle** (`profiles.username`) | Generated silently on first sign-up (e.g., `quiet-moss-42`), editable later. Zero email exposure, zero onboarding friction. |
 | **Collections** | **Many-to-Many** (`collection_libraries` join table) | One library can belong to multiple collections; Detail Sheet shows `Hero & Shaders, +1` when assigned to multiple. |
 | **Categories** | **Manual — Vault Bar Inline `+` Popover (Variant A1)** | Created **only** via the quiet `+` button in the Vault category bar (`272px` anchored popover with live preview row + overflow category counts; see Doop frame `qcW-op2xi1`). Optional at capture time so 1-click saving stays fast. `03c Edit Details` Token Input + Typeahead assigns from **existing categories only** (no inline creation inside `Edit details`). |
+| **Pricing & Stack (v0.1)** | **Binary pricing (`free \| paid`)** | `Stack` was removed from the `06 Add URL Modal` and `03 Detail Sheet` / `03c Edit Details` UI for v0.1 simplicity; `libraries.stack` stays non-destructively in Postgres / `@uideck/shared` so it can return later without a migration. |
 | **Metadata & Keyword Indexing** | **Non-AI `cheerio` DOM crawl (no LLM / decision model)** | Replaced the earlier `gemini-decision-2` + `gemini-3.5-flash-lite` plan as overkill for v0.1. A lightweight `fetch` + `cheerio` crawl (plus extension DOM signals) extracts `title`, `search_keywords` (meta description, headings, `/components` & `/docs` slugs), and optional `pricing` / `stack` hints. Store crawl provenance in `enrichment_meta` JSONB, never overwrite user-edited fields, and crawl public library pages only. |
 | **Delete Actions** | Lightweight **`360px` destructive confirm dialogs** (`#FF453A`) | Match `08` / `09c` modal tokens during implementation (`Delete library` / `Delete collection`). |
 
@@ -56,7 +57,7 @@ Never violate or re-add any of the following:
 1. **No boxes inside boxes, no nested cards, no extra dividers, no fake browser/window chrome.**
 2. **No taglines, subtitles, eyebrow labels, secondary labels, or explanatory helper text.** Separate levels with alignment, weight, contrast, and whitespace.
 3. **No gradients, neon/saturated UI colors, complex shadows, or colored status dots.**
-4. **No `Status` (`Go-To`) filter** — `07 Filter Popover` filters **Pricing only** (`Free`, `Freemium`, `Paid`).
+4. **No `Status` (`Go-To`) filter** — `07 Filter Popover` filters **Pricing only** (`Free`, `Paid`).
 5. **No frame-based flow banners or arrow frames** on Doop canvases.
 6. **Library Card Anatomy:** `16:10` screenshot (`1px` hairline, intent-only `Open ↗` pill on hover) + text-only name left & muted pricing right. **No favicons, no monograms, no descriptions.**
 7. **Auth Screens (`11` & `11b`) User Edits — Locked as-is:**
@@ -101,7 +102,7 @@ Never violate or re-add any of the following:
   - `0SsU8D0iDV` — `03c Detail Sheet · Edit Details` *(In-place edit · V2 Token Input + Typeahead Categories)*
   - `Kb0f0WSmjA` — `03d Detail Sheet · Change Collection` *(272px anchored picker · existing collections only)*
 - **Row 4 (`y=4260`) · Capture & Chrome Extension (Graphite Dark)**
-  - `YM9ABA_akv` — `06 Add URL Modal` *(V1 · 520px stacked · 220px preview · 84px Note)*
+  - `YM9ABA_akv` — `06 Add URL Modal` *(V1 · 520px stacked · compact `Free | Paid` pricing · no `Stack` · 176px preview · 72px Note)*
   - `MvW4omr7Vd` — `04b Extension (Not Connected)` *(408×272)*
   - `uGt3qN5q_v` — `04 Extension Popup` *(E1 · 408×563 · 360px card · 88px Note)*
   - `MFGq016m04` — `04c Extension (Saved ✓)` *(408×290)*

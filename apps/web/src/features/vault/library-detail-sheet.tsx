@@ -41,16 +41,6 @@ import {
   formatCollectionSummaryLabel,
 } from "./vault-filters";
 
-function parseStackInput(raw: string): string[] {
-  const stack = raw
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-  return Array.from(
-    new Map(stack.map((tag) => [tag.toLowerCase(), tag])).values(),
-  );
-}
-
 function LibraryDetailContent({ library }: { library: LibraryWithCollections }) {
   const {
     collections,
@@ -73,7 +63,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
   const [draftUrl, setDraftUrl] = React.useState("");
   const [draftPricing, setDraftPricing] = React.useState<PricingTier>("free");
   const [draftCategories, setDraftCategories] = React.useState<string[]>([]);
-  const [draftStack, setDraftStack] = React.useState("");
   const [draftNote, setDraftNote] = React.useState("");
 
   const categorySuggestions = React.useMemo(
@@ -86,7 +75,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
     setDraftUrl(library.url);
     setDraftPricing(library.pricing);
     setDraftCategories(library.categories);
-    setDraftStack(library.stack.join(", "));
     setDraftNote(library.personalNote ?? "");
     setSaveError(null);
     setCollectionPopoverOpen(false);
@@ -109,7 +97,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
         url: draftUrl,
         pricing: draftPricing,
         categories: draftCategories.map((tag) => tag.trim()).filter(Boolean),
-        stack: parseStackInput(draftStack),
         personalNote: draftNote,
       });
       setMode("view");
@@ -233,11 +220,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
             <span className="text-ink-secondary">Pricing</span>
             <span className="font-medium text-ink">
               {PRICING_TIER_LABELS[library.pricing]}
-            </span>
-
-            <span className="text-ink-secondary">Stack</span>
-            <span className="font-medium text-ink">
-              {library.stack.length > 0 ? library.stack.join(" · ") : "—"}
             </span>
 
             <span className="text-ink-secondary">Collection</span>
@@ -372,7 +354,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
                 onValueChange={(next) => {
                   if (next) setDraftPricing(next as PricingTier);
                 }}
-                className="grid grid-cols-3 gap-1 p-1 rounded-input bg-tint border border-hairline"
+                className="grid grid-cols-2 gap-1 p-1 rounded-input bg-tint border border-hairline"
               >
                 {PRICING_TIERS.map((tier) => (
                   <SegmentedControlItem
@@ -400,18 +382,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
                 inputId="edit-categories-input"
               />
             </div>
-
-            <Field name="edit-stack" className="flex flex-col gap-2">
-              <FieldLabel className="text-[14px] font-normal text-ink-secondary">
-                Stack
-              </FieldLabel>
-              <Input
-                value={draftStack}
-                onValueChange={setDraftStack}
-                placeholder="Tailwind, Motion, GSAP"
-                className="h-10 px-3.5 rounded-input bg-tint border border-hairline-strong text-[14px] text-ink"
-              />
-            </Field>
 
             <Field name="edit-note" className="flex flex-col gap-2">
               <FieldLabel className="text-[14px] font-normal text-ink-secondary">

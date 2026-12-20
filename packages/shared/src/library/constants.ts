@@ -1,10 +1,9 @@
-export const PRICING_TIERS = ["free", "freemium", "paid"] as const;
+export const PRICING_TIERS = ["free", "paid"] as const;
 
 export type PricingTier = (typeof PRICING_TIERS)[number];
 
 export const PRICING_TIER_LABELS: Record<PricingTier, string> = {
   free: "Free",
-  freemium: "Freemium",
   paid: "Paid",
 };
 

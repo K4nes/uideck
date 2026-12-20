@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import {
   Select,
@@ -16,8 +17,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { Textarea } from "@ui-sdk/react/textarea";
-import { extractDomainName, normalizeLibraryUrl } from "@uideck/shared";
+import {
+  PRICING_TIERS,
+  PRICING_TIER_LABELS,
+  extractDomainName,
+  normalizeLibraryUrl,
+  type PricingTier,
+} from "@uideck/shared";
 import * as React from "react";
 import { Check, ChevronDown, Globe, X } from "reicon-react";
 import { CategoryTokenInput } from "./category-token-input";
@@ -62,6 +73,7 @@ function AddUrlForm() {
     closeAddUrlModal,
   } = useDeckStore();
   const [url, setUrl] = React.useState("");
+  const [pricing, setPricing] = React.useState<PricingTier>("free");
   const [categories, setCategories] = React.useState<string[]>([]);
   const [collectionId, setCollectionId] = React.useState(
     addUrlDefaultCollectionId ?? NONE_VALUE,
@@ -160,6 +172,7 @@ function AddUrlForm() {
     try {
       await addLibrary({
         url: targetUrl,
+        pricing,
         collectionId: collectionId === NONE_VALUE ? null : collectionId,
         categories,
         personalNote,
@@ -175,7 +188,7 @@ function AddUrlForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <DialogTitle className="text-[18px] font-bold tracking-[-0.02em] text-ink">
           Add URL
@@ -209,7 +222,7 @@ function AddUrlForm() {
       </div>
 
       <div
-        className={`relative w-full h-[220px] rounded-card overflow-hidden border border-hairline ${
+        className={`relative w-full h-[176px] rounded-card overflow-hidden border border-hairline ${
           previewDomain ? "bg-surface" : "bg-tint"
         }`}
       >
@@ -260,7 +273,30 @@ function AddUrlForm() {
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <Field name="add-url-pricing" className="flex flex-col gap-1.5">
+        <FieldLabel className="text-[14px] font-normal text-ink-secondary">
+          Pricing
+        </FieldLabel>
+        <SegmentedControl
+          value={pricing}
+          onValueChange={(next) => {
+            if (next) setPricing(next as PricingTier);
+          }}
+          className="grid grid-cols-2 gap-1 p-1 rounded-input bg-tint border border-hairline"
+        >
+          {PRICING_TIERS.map((tier) => (
+            <SegmentedControlItem
+              key={tier}
+              value={tier}
+              className="h-9 rounded-control text-[14px] font-medium text-ink-secondary cursor-pointer data-checked:bg-canvas data-checked:border data-checked:border-hairline data-checked:text-accent data-checked:font-semibold"
+            >
+              {PRICING_TIER_LABELS[tier]}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </Field>
+
+      <div className="flex flex-col gap-1.5">
         <label
           htmlFor="add-url-categories-input"
           className="text-[14px] font-normal text-ink-secondary"
@@ -276,7 +312,7 @@ function AddUrlForm() {
       </div>
 
       {isCollectionContext ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <span className="text-[14px] font-normal text-ink-secondary">
             Collection
           </span>
@@ -322,7 +358,7 @@ function AddUrlForm() {
         value={personalNote}
         onValueChange={setPersonalNote}
         placeholder="Add a personal note…"
-        className="min-h-[84px] w-full px-4 py-3 rounded-input bg-tint border border-hairline-strong text-[14px] leading-[1.55] text-ink placeholder:text-ink-secondary resize-none"
+        className="min-h-[72px] w-full px-4 py-3 rounded-input bg-tint border border-hairline-strong text-[14px] leading-[1.55] text-ink placeholder:text-ink-secondary resize-none"
       />
 
       <div className="flex items-center justify-end gap-3 pt-1">
@@ -358,7 +394,7 @@ export function AddUrlModal() {
       }}
     >
       <DialogBackdrop className="fixed inset-0 bg-scrim transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none" />
-      <DialogContent className="fixed top-1/2 left-1/2 m-0 flex w-[calc(100vw-32px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-dialog border border-hairline-strong bg-canvas p-7 text-ink shadow-none outline-none transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none">
+      <DialogContent className="fixed top-1/2 left-1/2 m-0 flex w-[calc(100vw-32px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-dialog border border-hairline-strong bg-canvas p-6 text-ink shadow-none outline-none transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none">
         <AddUrlForm key={addUrlDefaultCollectionId ?? NONE_VALUE} />
       </DialogContent>
     </Dialog>

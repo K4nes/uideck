@@ -97,7 +97,7 @@ export const INITIAL_LIBRARIES: LibraryWithCollections[] = [
     domain: "magicui.design",
     name: "Magic UI",
     screenshotUrl: "/images/samples/magic-ui.avif",
-    pricing: "freemium",
+    pricing: "paid",
     stack: ["Tailwind", "Motion", "Radix"],
     categories: ["Landing Pages", "Animations", "Backgrounds"],
     searchKeywords: [
@@ -176,7 +176,7 @@ export const INITIAL_LIBRARIES: LibraryWithCollections[] = [
     domain: "ui.aceternity.com",
     name: "Aceternity UI",
     screenshotUrl: "/images/samples/aceternity-ui.avif",
-    pricing: "freemium",
+    pricing: "paid",
     stack: ["Tailwind", "Motion"],
     categories: ["Landing Pages", "Backgrounds", "Animations"],
     searchKeywords: [
@@ -254,7 +254,7 @@ export const INITIAL_LIBRARIES: LibraryWithCollections[] = [
     domain: "cult-ui.com",
     name: "Cult UI",
     screenshotUrl: "/images/samples/cult-ui.avif",
-    pricing: "freemium",
+    pricing: "paid",
     stack: ["Tailwind", "Motion", "Radix"],
     categories: ["Landing Pages", "Forms", "Dashboards"],
     searchKeywords: [

@@ -38,7 +38,7 @@ export type Database = {
           domain: string;
           name: string;
           screenshot_url: string | null;
-          pricing: "free" | "freemium" | "paid";
+          pricing: "free" | "paid";
           stack: string[];
           categories: string[];
           search_keywords: string[];
@@ -54,7 +54,7 @@ export type Database = {
           domain: string;
           name: string;
           screenshot_url?: string | null;
-          pricing?: "free" | "freemium" | "paid";
+          pricing?: "free" | "paid";
           stack?: string[];
           categories?: string[];
           search_keywords?: string[];
@@ -70,7 +70,7 @@ export type Database = {
           domain?: string;
           name?: string;
           screenshot_url?: string | null;
-          pricing?: "free" | "freemium" | "paid";
+          pricing?: "free" | "paid";
           stack?: string[];
           categories?: string[];
           search_keywords?: string[];

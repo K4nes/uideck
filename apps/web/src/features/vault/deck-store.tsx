@@ -28,6 +28,7 @@ export interface EphemeralExtensionToken {
 
 export interface AddLibraryDraft {
   url: string;
+  pricing?: PricingTier;
   collectionId: string | null;
   categories?: string[];
   personalNote: string;
@@ -490,6 +491,7 @@ export function DeckStoreProvider({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             url: draft.url,
+            pricing: draft.pricing ?? "free",
             collectionIds: draft.collectionId ? [draft.collectionId] : [],
             categories: draft.categories ?? [],
             personalNote: draft.personalNote.trim()
