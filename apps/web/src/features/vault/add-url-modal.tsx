@@ -1,0 +1,236 @@
+"use client";
+
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import { Input } from "@ui-sdk/react/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import { Textarea } from "@ui-sdk/react/textarea";
+import { extractDomainName, normalizeLibraryUrl } from "@uideck/shared";
+import * as React from "react";
+import { Check, ChevronDown, Globe, X } from "reicon-react";
+import { useDeckStore } from "./deck-store";
+
+const NONE_VALUE = "__none__";
+
+function resolveUrlInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const candidate = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    return normalizeLibraryUrl(candidate);
+  } catch {
+    return null;
+  }
+}
+
+function AddUrlForm() {
+  const { collections, addUrlDefaultCollectionId, addLibrary, closeAddUrlModal } =
+    useDeckStore();
+  const [url, setUrl] = React.useState("");
+  const [collectionId, setCollectionId] = React.useState(
+    addUrlDefaultCollectionId ?? NONE_VALUE,
+  );
+  const [personalNote, setPersonalNote] = React.useState("");
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const resolvedUrl = resolveUrlInput(url);
+  const previewDomain = resolvedUrl ? extractDomainName(resolvedUrl) : null;
+
+  const collectionItems = [
+    { value: NONE_VALUE, label: "None" },
+    ...collections.map((collection) => ({
+      value: collection.id,
+      label: collection.name,
+    })),
+  ];
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSubmitting) return;
+    const targetUrl = resolveUrlInput(url);
+    if (!targetUrl) {
+      setErrorMessage("Enter a valid URL");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      await addLibrary({
+        url: targetUrl,
+        collectionId: collectionId === NONE_VALUE ? null : collectionId,
+        personalNote,
+      });
+      closeAddUrlModal();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Failed to add library",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <div className="flex items-center justify-between">
+        <DialogTitle className="text-[18px] font-bold tracking-[-0.02em] text-ink">
+          Add URL
+        </DialogTitle>
+        <DialogClose
+          aria-label="Close"
+          className="size-8 p-0 rounded-control bg-transparent border-0 text-ink-secondary hover:bg-tint hover:text-ink cursor-pointer"
+        >
+          <X size={18} aria-hidden="true" />
+        </DialogClose>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Input
+          aria-label="URL"
+          value={url}
+          onValueChange={(value) => {
+            setUrl(value);
+            if (errorMessage) setErrorMessage(null);
+          }}
+          placeholder="https://reactbits.dev"
+          autoComplete="url"
+          aria-invalid={errorMessage ? true : undefined}
+          className="h-11 px-4 rounded-input bg-tint border border-hairline text-[14px] text-ink placeholder:text-ink-secondary"
+        />
+        {errorMessage ? (
+          <p role="alert" className="text-[13px] text-destructive">
+            {errorMessage}
+          </p>
+        ) : null}
+      </div>
+
+      <div
+        className={`relative w-full h-[220px] rounded-card overflow-hidden border border-hairline ${
+          previewDomain ? "bg-surface" : "bg-tint"
+        }`}
+      >
+        {previewDomain ? (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-4">
+            <Globe
+              size={28}
+              aria-hidden="true"
+              className="text-ink-secondary opacity-60"
+            />
+            <span className="max-w-full truncate text-[14px] font-medium text-ink-secondary">
+              {previewDomain}
+            </span>
+            {isSubmitting ? (
+              <span className="text-[13px] text-ink-secondary opacity-80">
+                Capturing preview…
+              </span>
+            ) : null}
+          </div>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <Globe
+              size={28}
+              aria-hidden="true"
+              className="text-ink-secondary opacity-60"
+            />
+          </div>
+        )}
+      </div>
+
+      <Select
+        items={collectionItems}
+        value={collectionId}
+        onValueChange={(value) => setCollectionId(value ?? NONE_VALUE)}
+      >
+        <SelectTrigger
+          aria-label="Collection"
+          className="h-11 w-full min-w-0 px-4 rounded-input bg-tint border border-hairline flex items-center justify-between text-[14px] font-medium text-ink cursor-pointer"
+        >
+          <SelectValue />
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="text-ink-secondary"
+          />
+        </SelectTrigger>
+        <SelectContent
+          sideOffset={6}
+          className="rounded-dialog bg-surface border border-hairline-strong p-1.5 shadow-none"
+        >
+          {collectionItems.map((item) => (
+            <SelectItem
+              key={item.value}
+              value={item.value}
+              className="h-9 px-3 rounded-control text-[14px] text-ink data-highlighted:bg-tint cursor-pointer"
+            >
+              {item.label}
+              <SelectItemIndicator className="text-accent">
+                <Check size={16} aria-hidden="true" />
+              </SelectItemIndicator>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Textarea
+        aria-label="Note"
+        value={personalNote}
+        onValueChange={setPersonalNote}
+        placeholder="Add a personal note…"
+        className="min-h-[84px] w-full px-4 py-3 rounded-input bg-tint border border-hairline-strong text-[14px] leading-[1.55] text-ink placeholder:text-ink-secondary resize-none"
+      />
+
+      <div className="flex items-center justify-end gap-3 pt-1">
+        <button
+          type="button"
+          onClick={closeAddUrlModal}
+          disabled={isSubmitting}
+          className="h-10 px-4 rounded-control bg-transparent text-ink-secondary text-[14px] font-medium hover:text-ink cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="h-10 px-5 rounded-control bg-accent text-accent-foreground text-[14px] font-medium hover:opacity-90 cursor-pointer transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? "Saving…" : "Add"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function AddUrlModal() {
+  const { isAddUrlOpen, closeAddUrlModal, addUrlDefaultCollectionId } =
+    useDeckStore();
+
+  return (
+    <Dialog
+      open={isAddUrlOpen}
+      onOpenChange={(open) => {
+        if (!open) closeAddUrlModal();
+      }}
+    >
+      <DialogBackdrop className="fixed inset-0 bg-scrim transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none" />
+      <DialogContent className="fixed top-1/2 left-1/2 m-0 flex w-[calc(100vw-32px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-dialog border border-hairline-strong bg-canvas p-7 text-ink shadow-none outline-none transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none">
+        <AddUrlForm key={addUrlDefaultCollectionId ?? NONE_VALUE} />
+      </DialogContent>
+    </Dialog>
+  );
+}

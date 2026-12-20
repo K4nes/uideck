@@ -1,0 +1,19 @@
+{
+  "name": "uideck",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "pnpm --filter @uideck/web dev",
+    "build": "pnpm --filter @uideck/web build",
+    "start": "pnpm --filter @uideck/web start",
+    "lint": "pnpm --filter @uideck/web lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0",
+    "vitest": "^5.1.2"
+  }
+}
