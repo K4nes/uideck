@@ -201,6 +201,7 @@ async function capturePage(targetUrl, format) {
     viewport: VIEWPORT,
     deviceScaleFactor: 1,
     colorScheme: "dark",
+    reducedMotion: "reduce",
     ignoreHTTPSErrors: false,
     javaScriptEnabled: true,
     userAgent:
@@ -258,7 +259,7 @@ async function capturePage(targetUrl, format) {
       type,
       ...(type === "jpeg" ? { quality: 88 } : {}),
       fullPage: false,
-      animations: "allow",
+      animations: "disabled",
       timeout: 5000,
     });
 
