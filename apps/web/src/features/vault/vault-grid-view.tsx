@@ -35,12 +35,6 @@ export function VaultGridView() {
     customCategories,
     activeCategory,
   );
-  const visibleTabKeys = new Set(
-    categoryTabs.map((tab) => tab.name.toLowerCase()),
-  );
-  const overflowCategories = allCategories.filter(
-    (category) => !visibleTabKeys.has(category.name.toLowerCase()),
-  );
   const effectiveCategory = categoryTabs.some(
     (tab) => tab.name === activeCategory,
   )
@@ -86,7 +80,6 @@ export function VaultGridView() {
 
           <NewCategoryPopover
             existingCategories={allCategories}
-            overflowCategories={overflowCategories}
             activeCategory={effectiveCategory}
             onCreateCategory={createCategory}
             onSelectCategory={setActiveCategory}

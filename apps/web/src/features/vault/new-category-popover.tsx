@@ -13,7 +13,6 @@ import type { CategoryTabItem } from "./vault-filters";
 
 export interface NewCategoryPopoverProps {
   existingCategories: CategoryTabItem[];
-  overflowCategories: CategoryTabItem[];
   activeCategory: string;
   onCreateCategory: (name: string) => string;
   onSelectCategory: (name: string) => void;
@@ -21,7 +20,6 @@ export interface NewCategoryPopoverProps {
 
 export function NewCategoryPopover({
   existingCategories,
-  overflowCategories,
   activeCategory,
   onCreateCategory,
   onSelectCategory,
@@ -98,7 +96,7 @@ export function NewCategoryPopover({
               autoComplete="off"
               autoFocus
               aria-invalid={errorMessage ? true : undefined}
-              className="h-10 px-3 rounded-input bg-tint border border-hairline-strong focus:border-accent text-[14px] text-ink placeholder:text-ink-secondary"
+              className="h-10 px-3 rounded-input bg-tint border border-hairline-strong outline-none focus:outline-none focus-visible:outline-none focus:border-accent text-[14px] text-ink placeholder:text-ink-secondary"
             />
             {errorMessage ? (
               <p role="alert" className="text-[12px] text-destructive px-0.5">
@@ -136,9 +134,9 @@ export function NewCategoryPopover({
           </div>
         </form>
 
-        {overflowCategories.length > 0 ? (
-          <div className="pt-2 border-t border-hairline flex flex-col gap-0.5 max-h-[200px] overflow-y-auto">
-            {overflowCategories.map((category) => {
+        {existingCategories.length > 0 ? (
+          <div className="pt-2 border-t border-hairline flex flex-col gap-0.5 max-h-[200px] overflow-y-auto overscroll-contain">
+            {existingCategories.map((category) => {
               const isSelected =
                 activeCategory.toLowerCase() === category.name.toLowerCase();
               return (
