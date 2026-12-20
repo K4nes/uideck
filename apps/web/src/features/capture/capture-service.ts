@@ -3,6 +3,7 @@ import {
   EnrichmentMetaSchema,
   USER_EDITABLE_LIBRARY_FIELDS,
   UuidSchema,
+  deriveShortLibraryTitle,
   extractDomainName,
   normalizeLibraryUrl,
   type EnrichmentMeta,
@@ -181,8 +182,10 @@ export async function captureLibraryForUser(
     return { ok: false, status: 500, error: "Failed to load library" };
   }
 
+  const rawTitle = input.title.trim().slice(0, 160);
   const incomingName =
-    input.title.trim().slice(0, 160) || inferLibraryTitleFromDomain(domain);
+    deriveShortLibraryTitle(rawTitle, domain) ||
+    inferLibraryTitleFromDomain(domain);
   const incomingNote = input.personalNote?.trim();
 
   const incomingCategories = dedupeCategoryTags(input.categories ?? []);
@@ -254,6 +257,7 @@ export async function captureLibraryForUser(
           new Set(
             [
               incomingName.toLowerCase().slice(0, 64).trim(),
+              rawTitle.toLowerCase().slice(0, 64).trim(),
               domain.toLowerCase().slice(0, 64).trim(),
             ].filter(Boolean),
           ),

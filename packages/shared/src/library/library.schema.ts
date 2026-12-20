@@ -135,6 +135,68 @@ export function extractDomainName(url: string): string {
   return parsed.hostname.replace(/^www\./, "");
 }
 
+const TITLE_SEPARATOR_PATTERN = /\s+(?:—|–|-|\|)\s+|:\s+/;
+const MAX_SHORT_TITLE_LENGTH = 40;
+
+function fallbackShortTitleFromDomain(domain: string): string {
+  const cleaned = domain.replace(/^www\./i, "").trim();
+  const root = cleaned.split(".")[0] ?? cleaned;
+  const parts = root
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => {
+      if (part.toLowerCase() === "ui") return "UI";
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    });
+  return parts.length > 0 ? parts.join(" ") : cleaned;
+}
+
+function compactAlphaNum(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * Strips SEO taglines (e.g. "HextaUI — React components..." -> "HextaUI")
+ * while keeping concise brand names that match the domain root.
+ */
+export function deriveShortLibraryTitle(
+  rawTitle: string | undefined,
+  domain: string,
+): string {
+  const fallback = fallbackShortTitleFromDomain(domain);
+  const cleaned = (rawTitle ?? "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return fallback;
+
+  const domainRoot = compactAlphaNum(
+    domain.replace(/^www\./i, "").split(".")[0] ?? domain,
+  );
+  const segments = cleaned
+    .split(TITLE_SEPARATOR_PATTERN)
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+
+  if (segments.length > 1 && domainRoot) {
+    const domainMatch = segments.find((segment) => {
+      const compact = compactAlphaNum(segment);
+      return (
+        compact.length > 0 &&
+        segment.length <= MAX_SHORT_TITLE_LENGTH &&
+        (compact === domainRoot ||
+          compact.includes(domainRoot) ||
+          domainRoot.includes(compact))
+      );
+    });
+    if (domainMatch) return domainMatch;
+  }
+
+  const first = segments[0] ?? cleaned;
+  if (first.length > 0 && first.length <= MAX_SHORT_TITLE_LENGTH) {
+    return first;
+  }
+
+  return fallback;
+}
+
 export const DomainNameSchema = z
   .string()
   .trim()
