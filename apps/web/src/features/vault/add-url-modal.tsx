@@ -20,7 +20,9 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import { extractDomainName, normalizeLibraryUrl } from "@uideck/shared";
 import * as React from "react";
 import { Check, ChevronDown, Globe, X } from "reicon-react";
+import { CategoryTokenInput } from "./category-token-input";
 import { useDeckStore } from "./deck-store";
+import { collectCategorySuggestions } from "./vault-filters";
 
 const NONE_VALUE = "__none__";
 
@@ -38,9 +40,16 @@ function resolveUrlInput(raw: string): string | null {
 }
 
 function AddUrlForm() {
-  const { collections, addUrlDefaultCollectionId, addLibrary, closeAddUrlModal } =
-    useDeckStore();
+  const {
+    libraries,
+    collections,
+    customCategories,
+    addUrlDefaultCollectionId,
+    addLibrary,
+    closeAddUrlModal,
+  } = useDeckStore();
   const [url, setUrl] = React.useState("");
+  const [categories, setCategories] = React.useState<string[]>([]);
   const [collectionId, setCollectionId] = React.useState(
     addUrlDefaultCollectionId ?? NONE_VALUE,
   );
@@ -48,8 +57,13 @@ function AddUrlForm() {
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
+  const isCollectionContext = addUrlDefaultCollectionId !== null;
   const resolvedUrl = resolveUrlInput(url);
   const previewDomain = resolvedUrl ? extractDomainName(resolvedUrl) : null;
+  const categorySuggestions = React.useMemo(
+    () => collectCategorySuggestions(libraries, customCategories),
+    [libraries, customCategories],
+  );
 
   const collectionItems = [
     { value: NONE_VALUE, label: "None" },
@@ -74,6 +88,7 @@ function AddUrlForm() {
       await addLibrary({
         url: targetUrl,
         collectionId: collectionId === NONE_VALUE ? null : collectionId,
+        categories,
         personalNote,
       });
       closeAddUrlModal();
@@ -152,40 +167,62 @@ function AddUrlForm() {
         )}
       </div>
 
-      <Select
-        items={collectionItems}
-        value={collectionId}
-        onValueChange={(value) => setCollectionId(value ?? NONE_VALUE)}
-      >
-        <SelectTrigger
-          aria-label="Collection"
-          className="h-11 w-full min-w-0 px-4 rounded-input bg-tint border border-hairline flex items-center justify-between text-[14px] font-medium text-ink cursor-pointer"
+      <div className="flex flex-col gap-2">
+        <label
+          htmlFor="add-url-categories-input"
+          className="text-[14px] font-normal text-ink-secondary"
         >
-          <SelectValue />
-          <ChevronDown
-            size={16}
-            aria-hidden="true"
-            className="text-ink-secondary"
-          />
-        </SelectTrigger>
-        <SelectContent
-          sideOffset={6}
-          className="rounded-dialog bg-surface border border-hairline-strong p-1.5 shadow-none"
-        >
-          {collectionItems.map((item) => (
-            <SelectItem
-              key={item.value}
-              value={item.value}
-              className="h-9 px-3 rounded-control text-[14px] text-ink data-highlighted:bg-tint cursor-pointer"
+          Categories
+        </label>
+        <CategoryTokenInput
+          value={categories}
+          onChange={setCategories}
+          suggestions={categorySuggestions}
+          inputId="add-url-categories-input"
+        />
+      </div>
+
+      {isCollectionContext ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-[14px] font-normal text-ink-secondary">
+            Collection
+          </span>
+          <Select
+            items={collectionItems}
+            value={collectionId}
+            onValueChange={(value) => setCollectionId(value ?? NONE_VALUE)}
+          >
+            <SelectTrigger
+              aria-label="Collection"
+              className="h-11 w-full min-w-0 px-4 rounded-input bg-tint border border-hairline flex items-center justify-between text-[14px] font-medium text-ink cursor-pointer"
             >
-              {item.label}
-              <SelectItemIndicator className="text-accent">
-                <Check size={16} aria-hidden="true" />
-              </SelectItemIndicator>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+              <SelectValue />
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="text-ink-secondary"
+              />
+            </SelectTrigger>
+            <SelectContent
+              sideOffset={6}
+              className="z-30 rounded-dialog bg-surface border border-hairline-strong p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.48)]"
+            >
+              {collectionItems.map((item) => (
+                <SelectItem
+                  key={item.value}
+                  value={item.value}
+                  className="h-9 px-3 rounded-control text-[14px] text-ink data-highlighted:bg-tint cursor-pointer"
+                >
+                  {item.label}
+                  <SelectItemIndicator className="text-accent">
+                    <Check size={16} aria-hidden="true" />
+                  </SelectItemIndicator>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
 
       <Textarea
         aria-label="Note"

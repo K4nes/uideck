@@ -4,7 +4,9 @@ import {
   extractDomainName,
   normalizeLibraryUrl,
   type Collection,
+  type ExtensionTokenSummary,
   type LibraryWithCollections,
+  type MintedExtensionToken,
   type PricingTier,
 } from "@uideck/shared";
 import * as React from "react";
@@ -18,18 +20,16 @@ export interface DeckProfile {
   email: string;
 }
 
-export interface ExtensionTokenRecord {
-  id: string;
-  token: string;
-  maskedToken: string;
-  deviceLabel: string;
-  lastUsedLabel: string;
-  createdAt: string;
+// Plaintext tokens never leave React memory; nothing here is persisted.
+export interface EphemeralExtensionToken {
+  tokenId: string;
+  plainTextToken: string;
 }
 
 export interface AddLibraryDraft {
   url: string;
   collectionId: string | null;
+  categories?: string[];
   personalNote: string;
 }
 
@@ -70,10 +70,17 @@ export interface DeckStoreContextValue {
   isNewCollectionOpen: boolean;
   setNewCollectionOpen: (open: boolean) => void;
 
-  extensionTokens: ExtensionTokenRecord[];
-  activeExtensionToken: ExtensionTokenRecord | null;
-  generateExtensionToken: () => ExtensionTokenRecord;
-  revokeExtensionToken: (tokenId: string) => void;
+  extensionTokens: ExtensionTokenSummary[];
+  extensionTokensLoading: boolean;
+  extensionTokensError: string | null;
+  latestPlainTextToken: EphemeralExtensionToken | null;
+  refreshExtensionTokens: () => Promise<void>;
+  mintExtensionToken: (label?: string) => Promise<MintedExtensionToken>;
+  revokeExtensionToken: (tokenId: string) => Promise<ExtensionTokenSummary>;
+  regenerateExtensionToken: (
+    tokenId: string,
+  ) => Promise<MintedExtensionToken>;
+  clearLatestPlainTextToken: () => void;
 
   addLibrary: (draft: AddLibraryDraft) => Promise<LibraryWithCollections>;
   updateLibrary: (
@@ -109,30 +116,58 @@ export interface DeckStoreContextValue {
 
 const DeckStoreContext = React.createContext<DeckStoreContextValue | null>(null);
 
-function createClientId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
+const THEME_STORAGE_KEY = "uideck:theme";
+const THEME_EVENT = "uideck:theme-change";
+let fallbackTheme: "dark" | "light" = "dark";
+
+function readStoredTheme(): "dark" | "light" {
+  if (typeof window === "undefined") return "dark";
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === "light" || stored === "dark") return stored;
+    return fallbackTheme;
+  } catch {
+    return fallbackTheme;
   }
-  const hex = () =>
-    Math.floor(Math.random() * 0xffff)
-      .toString(16)
-      .padStart(4, "0");
-  return `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`;
 }
 
-function createMockTokenValue(): { token: string; maskedToken: string } {
-  const alphabet = "abcdef0123456789";
-  let body = "";
-  for (let i = 0; i < 24; i += 1) {
-    body += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  const token = `uideck_${body}`;
-  const maskedToken = `uideck_${body.slice(0, 4)}••••••••••••${body.slice(-4)}`;
-  return { token, maskedToken };
+function subscribeTheme(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener(THEME_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(THEME_EVENT, callback);
+  };
+}
+
+function detectDefaultExtensionLabel(): string {
+  if (typeof navigator === "undefined") return "Chrome Extension";
+  const agent = navigator.userAgent;
+  const platform = /Mac/i.test(agent)
+    ? "macOS"
+    : /Win/i.test(agent)
+      ? "Windows"
+      : /Linux|CrOS/i.test(agent)
+        ? "Linux"
+        : "";
+  return platform ? `Chrome · ${platform}` : "Chrome Extension";
 }
 
 interface ApiErrorPayload {
   error?: string;
+}
+
+interface ExtensionTokensBody extends ApiErrorPayload {
+  tokens: ExtensionTokenSummary[];
+}
+
+interface MintExtensionTokenBody extends ApiErrorPayload, MintedExtensionToken {}
+
+interface RegenerateExtensionTokenBody
+  extends ApiErrorPayload,
+    MintedExtensionToken {
+  revokedToken: ExtensionTokenSummary;
 }
 
 interface LibraryResponseBody extends ApiErrorPayload {
@@ -146,6 +181,12 @@ interface LibraryCollectionsBody extends ApiErrorPayload {
 
 interface CollectionResponseBody extends ApiErrorPayload {
   collection: Collection;
+}
+
+interface RevokeExtensionTokenBody extends ApiErrorPayload {
+  revoked: true;
+  id: string;
+  token: ExtensionTokenSummary;
 }
 
 async function readPayload<T extends ApiErrorPayload>(
@@ -211,17 +252,6 @@ function buildUpdateBody(patch: UpdateLibraryPatch): {
   return body;
 }
 
-const INITIAL_EXTENSION_TOKENS: ExtensionTokenRecord[] = [
-  {
-    id: "ext-token-initial",
-    token: "uideck_8f4a21d0c9b74e12a3189c2e",
-    maskedToken: "uideck_8f4a••••••••••••9c2e",
-    deviceLabel: "Chrome · macOS",
-    lastUsedLabel: "2m ago",
-    createdAt: "2026-12-17T10:00:00.000Z",
-  },
-];
-
 const CUSTOM_CATEGORIES_EVENT = "uideck:custom-categories-change";
 
 function readStoredCustomCategories(storageKey: string): string {
@@ -276,7 +306,11 @@ export function DeckStoreProvider({
     () => parseCustomCategories(rawCustomCategories),
     [rawCustomCategories],
   );
-  const [theme, setThemeState] = React.useState<"dark" | "light">("dark");
+  const theme = React.useSyncExternalStore(
+    subscribeTheme,
+    readStoredTheme,
+    () => "dark" as const,
+  );
 
   const [activeLibraryId, setActiveLibraryId] = React.useState<string | null>(
     null,
@@ -285,16 +319,24 @@ export function DeckStoreProvider({
   const [isAddUrlOpen, setIsAddUrlOpen] = React.useState(false);
   const [addUrlDefaultCollectionId, setAddUrlDefaultCollectionId] =
     React.useState<string | null>(null);
-  const [isConnectExtensionOpen, setConnectExtensionOpen] =
+  const [isConnectExtensionOpen, setConnectExtensionOpenState] =
     React.useState(false);
   const [isNewCollectionOpen, setNewCollectionOpen] = React.useState(false);
   const [extensionTokens, setExtensionTokens] = React.useState<
-    ExtensionTokenRecord[]
-  >(INITIAL_EXTENSION_TOKENS);
+    ExtensionTokenSummary[]
+  >([]);
+  const [extensionTokensLoading, setExtensionTokensLoading] =
+    React.useState(false);
+  const [extensionTokensError, setExtensionTokensError] = React.useState<
+    string | null
+  >(null);
+  const [latestPlainTextToken, setLatestPlainTextToken] =
+    React.useState<EphemeralExtensionToken | null>(null);
 
   const librariesRef = React.useRef(libraries);
   const collectionsRef = React.useRef(collections);
   const mountedRef = React.useRef(true);
+  const extensionTokensSeqRef = React.useRef(0);
   const noteTimersRef = React.useRef<Map<string, number>>(new Map());
   const noteRequestSeqRef = React.useRef<Map<string, number>>(new Map());
   const confirmedNotesRef = React.useRef<Map<string, string | null>>(
@@ -401,10 +443,21 @@ export function DeckStoreProvider({
     }
   }, []);
 
-  const setTheme = React.useCallback((next: "dark" | "light") => {
-    setThemeState(next);
+  React.useEffect(() => {
     if (typeof document !== "undefined") {
-      document.documentElement.dataset.theme = next;
+      document.documentElement.dataset.theme = theme;
+    }
+  }, [theme]);
+
+  const setTheme = React.useCallback((next: "dark" | "light") => {
+    fallbackTheme = next;
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore quota/storage errors
+      }
+      window.dispatchEvent(new Event(THEME_EVENT));
     }
   }, []);
 
@@ -438,6 +491,7 @@ export function DeckStoreProvider({
           body: JSON.stringify({
             url: draft.url,
             collectionIds: draft.collectionId ? [draft.collectionId] : [],
+            categories: draft.categories ?? [],
             personalNote: draft.personalNote.trim()
               ? draft.personalNote.trim()
               : null,
@@ -891,23 +945,179 @@ export function DeckStoreProvider({
     [replaceCollections, replaceLibraries],
   );
 
-  const generateExtensionToken = React.useCallback((): ExtensionTokenRecord => {
-    const { token, maskedToken } = createMockTokenValue();
-    const record: ExtensionTokenRecord = {
-      id: createClientId(),
-      token,
-      maskedToken,
-      deviceLabel: "Chrome · Desktop",
-      lastUsedLabel: "Just now",
-      createdAt: new Date().toISOString(),
-    };
-    setExtensionTokens((prev) => [record, ...prev]);
-    return record;
+  const refreshExtensionTokens = React.useCallback(async (): Promise<void> => {
+    const seq = (extensionTokensSeqRef.current += 1);
+    setExtensionTokensLoading(true);
+    setExtensionTokensError(null);
+    try {
+      const response = await fetch("/api/extension-tokens", {
+        cache: "no-store",
+      });
+      const payload = await readPayload<ExtensionTokensBody>(response);
+      if (!response.ok || !Array.isArray(payload.tokens)) {
+        throw new Error(
+          errorMessage(payload, "Failed to load extension tokens"),
+        );
+      }
+      if (!mountedRef.current || extensionTokensSeqRef.current !== seq) return;
+      setExtensionTokens(payload.tokens);
+    } catch (error) {
+      if (!mountedRef.current || extensionTokensSeqRef.current !== seq) return;
+      setExtensionTokensError(
+        error instanceof Error && error.message
+          ? error.message
+          : "Failed to load extension tokens",
+      );
+    } finally {
+      if (mountedRef.current && extensionTokensSeqRef.current === seq) {
+        setExtensionTokensLoading(false);
+      }
+    }
   }, []);
 
-  const revokeExtensionToken = React.useCallback((tokenId: string) => {
-    setExtensionTokens((prev) => prev.filter((item) => item.id !== tokenId));
+  const mintExtensionToken = React.useCallback(
+    async (label?: string): Promise<MintedExtensionToken> => {
+      extensionTokensSeqRef.current += 1;
+      const trimmed = label?.trim();
+      let response: Response;
+      try {
+        response = await fetch("/api/extension-tokens", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            label: trimmed ? trimmed : detectDefaultExtensionLabel(),
+          }),
+        });
+      } catch {
+        const message = "Failed to create extension token";
+        if (mountedRef.current) setExtensionTokensError(message);
+        throw new Error(message);
+      }
+
+      const payload = await readPayload<MintExtensionTokenBody>(response);
+      if (!response.ok || !payload.token || !payload.plainTextToken) {
+        const message = errorMessage(payload, "Failed to create extension token");
+        if (mountedRef.current) setExtensionTokensError(message);
+        throw new Error(message);
+      }
+
+      const token = payload.token;
+      const plainTextToken = payload.plainTextToken;
+      if (mountedRef.current) {
+        setExtensionTokens((prev) => [
+          token,
+          ...prev.filter((item) => item.id !== token.id),
+        ]);
+        setLatestPlainTextToken({ tokenId: token.id, plainTextToken });
+        setExtensionTokensError(null);
+      }
+      return { token, plainTextToken };
+    },
+    [],
+  );
+
+  const revokeExtensionToken = React.useCallback(
+    async (tokenId: string): Promise<ExtensionTokenSummary> => {
+      extensionTokensSeqRef.current += 1;
+      let response: Response;
+      try {
+        response = await fetch(`/api/extension-tokens/${tokenId}`, {
+          method: "DELETE",
+        });
+      } catch {
+        const message = "Failed to revoke extension token";
+        if (mountedRef.current) setExtensionTokensError(message);
+        throw new Error(message);
+      }
+
+      const payload = await readPayload<RevokeExtensionTokenBody>(response);
+      if (!response.ok || !payload.token) {
+        const message = errorMessage(payload, "Failed to revoke extension token");
+        if (mountedRef.current) setExtensionTokensError(message);
+        throw new Error(message);
+      }
+
+      const token = payload.token;
+      if (mountedRef.current) {
+        setExtensionTokens((prev) =>
+          prev.some((item) => item.id === token.id)
+            ? prev.map((item) => (item.id === token.id ? token : item))
+            : [token, ...prev],
+        );
+        setLatestPlainTextToken((prev) =>
+          prev?.tokenId === tokenId ? null : prev,
+        );
+        setExtensionTokensError(null);
+      }
+      return token;
+    },
+    [],
+  );
+
+  const regenerateExtensionToken = React.useCallback(
+    async (tokenId: string): Promise<MintedExtensionToken> => {
+      extensionTokensSeqRef.current += 1;
+      let response: Response;
+      try {
+        response = await fetch(`/api/extension-tokens/${tokenId}/regenerate`, {
+          method: "POST",
+        });
+      } catch {
+        const message = "Failed to regenerate extension token";
+        if (mountedRef.current) setExtensionTokensError(message);
+        throw new Error(message);
+      }
+
+      const payload =
+        await readPayload<RegenerateExtensionTokenBody>(response);
+      if (
+        !response.ok ||
+        !payload.token ||
+        !payload.plainTextToken ||
+        !payload.revokedToken
+      ) {
+        const message = errorMessage(
+          payload,
+          "Failed to regenerate extension token",
+        );
+        if (mountedRef.current) setExtensionTokensError(message);
+        throw new Error(message);
+      }
+
+      const token = payload.token;
+      const revokedToken = payload.revokedToken;
+      const plainTextToken = payload.plainTextToken;
+      if (mountedRef.current) {
+        setExtensionTokens((prev) => [
+          token,
+          ...prev
+            .filter((item) => item.id !== token.id)
+            .map((item) => (item.id === revokedToken.id ? revokedToken : item)),
+        ]);
+        setLatestPlainTextToken({ tokenId: token.id, plainTextToken });
+        setExtensionTokensError(null);
+      }
+      return { token, plainTextToken };
+    },
+    [],
+  );
+
+  const clearLatestPlainTextToken = React.useCallback(() => {
+    setLatestPlainTextToken(null);
   }, []);
+
+  const setConnectExtensionOpen = React.useCallback(
+    (open: boolean) => {
+      setConnectExtensionOpenState(open);
+      if (open) {
+        void refreshExtensionTokens();
+        return;
+      }
+      setLatestPlainTextToken(null);
+      setExtensionTokensError(null);
+    },
+    [refreshExtensionTokens],
+  );
 
   const activeLibrary = React.useMemo(
     () =>
@@ -941,9 +1151,14 @@ export function DeckStoreProvider({
       isNewCollectionOpen,
       setNewCollectionOpen,
       extensionTokens,
-      activeExtensionToken: extensionTokens[0] ?? null,
-      generateExtensionToken,
+      extensionTokensLoading,
+      extensionTokensError,
+      latestPlainTextToken,
+      refreshExtensionTokens,
+      mintExtensionToken,
       revokeExtensionToken,
+      regenerateExtensionToken,
+      clearLatestPlainTextToken,
       addLibrary,
       updateLibrary,
       updateLibraryNote,
@@ -974,10 +1189,17 @@ export function DeckStoreProvider({
       openAddUrlModal,
       closeAddUrlModal,
       isConnectExtensionOpen,
+      setConnectExtensionOpen,
       isNewCollectionOpen,
       extensionTokens,
-      generateExtensionToken,
+      extensionTokensLoading,
+      extensionTokensError,
+      latestPlainTextToken,
+      refreshExtensionTokens,
+      mintExtensionToken,
       revokeExtensionToken,
+      regenerateExtensionToken,
+      clearLatestPlainTextToken,
       addLibrary,
       updateLibrary,
       updateLibraryNote,

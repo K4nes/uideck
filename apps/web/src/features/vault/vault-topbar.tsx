@@ -36,6 +36,7 @@ export function VaultTopbar() {
     setConnectExtensionOpen,
   } = useDeckStore();
   const [accountMenuOpen, setAccountMenuOpen] = React.useState(false);
+  const [isSigningOut, setIsSigningOut] = React.useState(false);
 
   const isVaultActive = pathname === "/vault";
   const isCollectionsActive = pathname.startsWith("/vault/collections");
@@ -44,12 +45,19 @@ export function VaultTopbar() {
     .toUpperCase();
 
   async function handleSignOut() {
+    if (isSigningOut) return;
     setAccountMenuOpen(false);
-    if (hasSupabasePublicEnv()) {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut().catch(() => undefined);
+    setIsSigningOut(true);
+    try {
+      if (hasSupabasePublicEnv()) {
+        const supabase = createSupabaseBrowserClient();
+        await supabase.auth.signOut().catch(() => undefined);
+      }
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setIsSigningOut(false);
     }
-    router.push("/login");
   }
 
   function handleConnectExtension() {
@@ -180,7 +188,8 @@ export function VaultTopbar() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="h-9 px-2.5 rounded-control hover:bg-tint flex items-center gap-2 text-[14px] text-ink-secondary hover:text-ink cursor-pointer transition-colors"
+                disabled={isSigningOut}
+                className="h-9 px-2.5 rounded-control hover:bg-tint flex items-center gap-2 text-[14px] text-ink-secondary hover:text-ink cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-default"
               >
                 <Logout size={16} aria-hidden="true" />
                 <span>Sign out</span>

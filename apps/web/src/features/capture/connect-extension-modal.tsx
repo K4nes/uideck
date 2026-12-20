@@ -8,8 +8,106 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import * as React from "react";
-import { Check, Copy, X } from "reicon-react";
+import { Check, Copy, Refresh, Send, X } from "reicon-react";
 import { useDeckStore } from "@/features/vault/deck-store";
+
+const CONFIGURED_EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID?.trim() ?? "";
+const HANDOFF_TIMEOUT_MS = 2500;
+const FEEDBACK_RESET_MS = 2000;
+
+interface ChromeRuntimeLike {
+  sendMessage?: (
+    extensionId: string,
+    message: unknown,
+    callback?: (response: unknown) => void,
+  ) => void;
+  lastError?: { message?: string };
+}
+
+type ChromeWindow = Window & { chrome?: { runtime?: ChromeRuntimeLike } };
+
+function getChromeRuntime(): ChromeRuntimeLike | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (window as ChromeWindow).chrome?.runtime;
+}
+
+const noopSubscribe = () => () => {};
+
+function canSendToChromeExtension(): boolean {
+  return Boolean(
+    CONFIGURED_EXTENSION_ID &&
+      typeof getChromeRuntime()?.sendMessage === "function",
+  );
+}
+
+function handoffTokenToExtension(plainTextToken: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const runtime = getChromeRuntime();
+    if (
+      !CONFIGURED_EXTENSION_ID ||
+      typeof runtime?.sendMessage !== "function" ||
+      typeof window === "undefined"
+    ) {
+      resolve(false);
+      return;
+    }
+
+    let settled = false;
+    const timerId = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(false);
+    }, HANDOFF_TIMEOUT_MS);
+
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timerId);
+      resolve(ok);
+    };
+
+    try {
+      runtime.sendMessage(
+        CONFIGURED_EXTENSION_ID,
+        {
+          type: "UIDECK_CONNECT_TOKEN",
+          token: plainTextToken,
+          apiBaseUrl: window.location.origin,
+        },
+        (response: unknown) => {
+          if (getChromeRuntime()?.lastError) {
+            finish(false);
+            return;
+          }
+          if (response === undefined || response === null || response === false) {
+            finish(false);
+            return;
+          }
+          const okFlag =
+            typeof response === "object" && response !== null && "ok" in response
+              ? (response as { ok?: unknown }).ok
+              : undefined;
+          finish(okFlag !== false);
+        },
+      );
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+function formatRelativeTime(iso: string | null): string {
+  if (!iso) return "Never used";
+  const timestamp = new Date(iso).getTime();
+  if (Number.isNaN(timestamp)) return "Never used";
+  const elapsedMs = Date.now() - timestamp;
+  if (elapsedMs < 60_000) return "Just now";
+  const minutes = Math.floor(elapsedMs / 60_000);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
 
 async function copyTextToClipboard(text: string): Promise<void> {
   if (typeof navigator === "undefined" || !navigator.clipboard) return;
@@ -19,17 +117,34 @@ async function copyTextToClipboard(text: string): Promise<void> {
 function ConnectExtensionContent() {
   const {
     extensionTokens,
-    activeExtensionToken,
-    generateExtensionToken,
+    extensionTokensLoading,
+    extensionTokensError,
+    latestPlainTextToken,
+    mintExtensionToken,
     revokeExtensionToken,
+    regenerateExtensionToken,
   } = useDeckStore();
+
+  const [isMinting, setIsMinting] = React.useState(false);
+  const [isConnecting, setIsConnecting] = React.useState(false);
   const [connectConfirmed, setConnectConfirmed] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const [sending, setSending] = React.useState(false);
+  const [busyTokenId, setBusyTokenId] = React.useState<string | null>(null);
+  const chromeAvailable = React.useSyncExternalStore(
+    noopSubscribe,
+    canSendToChromeExtension,
+    () => false,
+  );
+
+  const mountedRef = React.useRef(true);
   const connectTimerRef = React.useRef<number | null>(null);
   const copyTimerRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (connectTimerRef.current !== null) {
         window.clearTimeout(connectTimerRef.current);
       }
@@ -39,35 +154,107 @@ function ConnectExtensionContent() {
     };
   }, []);
 
-  function handleConnect() {
-    const record = generateExtensionToken();
-    void copyTextToClipboard(record.token);
+  const activeTokens = React.useMemo(
+    () => extensionTokens.filter((token) => token.revokedAt === null),
+    [extensionTokens],
+  );
+  const revokedTokens = React.useMemo(
+    () => extensionTokens.filter((token) => token.revokedAt !== null),
+    [extensionTokens],
+  );
+
+  function flashConnected() {
     setConnectConfirmed(true);
     if (connectTimerRef.current !== null) {
       window.clearTimeout(connectTimerRef.current);
     }
     connectTimerRef.current = window.setTimeout(() => {
-      setConnectConfirmed(false);
       connectTimerRef.current = null;
-    }, 1800);
+      if (mountedRef.current) setConnectConfirmed(false);
+    }, FEEDBACK_RESET_MS);
   }
 
-  async function handleTokenAction() {
-    if (!activeExtensionToken) {
-      generateExtensionToken();
-      return;
-    }
-
-    await copyTextToClipboard(activeExtensionToken.token);
+  function flashCopied() {
     setCopied(true);
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
     }
     copyTimerRef.current = window.setTimeout(() => {
-      setCopied(false);
       copyTimerRef.current = null;
-    }, 1800);
+      if (mountedRef.current) setCopied(false);
+    }, FEEDBACK_RESET_MS);
   }
+
+  async function handleConnect() {
+    if (isMinting || isConnecting) return;
+    setIsMinting(true);
+    try {
+      const minted = await mintExtensionToken();
+      if (!mountedRef.current) return;
+
+      if (!canSendToChromeExtension()) return;
+      setIsConnecting(true);
+      const delivered = await handoffTokenToExtension(minted.plainTextToken);
+      if (!mountedRef.current) return;
+      if (delivered) flashConnected();
+    } catch {
+      // Store already records extensionTokensError for display.
+    } finally {
+      if (mountedRef.current) {
+        setIsMinting(false);
+        setIsConnecting(false);
+      }
+    }
+  }
+
+  async function handleCopy() {
+    if (!latestPlainTextToken) return;
+    await copyTextToClipboard(latestPlainTextToken.plainTextToken);
+    if (mountedRef.current) flashCopied();
+  }
+
+  async function handleSend() {
+    if (!latestPlainTextToken || sending) return;
+    setSending(true);
+    const delivered = await handoffTokenToExtension(
+      latestPlainTextToken.plainTextToken,
+    );
+    if (!mountedRef.current) return;
+    setSending(false);
+    if (delivered) flashConnected();
+  }
+
+  async function handleRegenerate(tokenId: string) {
+    if (busyTokenId !== null) return;
+    setBusyTokenId(tokenId);
+    try {
+      const minted = await regenerateExtensionToken(tokenId);
+      if (!mountedRef.current) return;
+      if (canSendToChromeExtension()) {
+        const delivered = await handoffTokenToExtension(minted.plainTextToken);
+        if (mountedRef.current && delivered) flashConnected();
+      }
+    } catch {
+      // Store already records extensionTokensError for display.
+    } finally {
+      if (mountedRef.current) setBusyTokenId(null);
+    }
+  }
+
+  async function handleRevoke(tokenId: string) {
+    if (busyTokenId !== null) return;
+    setBusyTokenId(tokenId);
+    try {
+      await revokeExtensionToken(tokenId);
+    } catch {
+      // Store already records extensionTokensError for display.
+    } finally {
+      if (mountedRef.current) setBusyTokenId(null);
+    }
+  }
+
+  const errorText = extensionTokensError;
+  const isBusy = isMinting || isConnecting;
 
   return (
     <>
@@ -86,13 +273,16 @@ function ConnectExtensionContent() {
       <button
         type="button"
         onClick={handleConnect}
-        className="h-11 w-full rounded-input bg-accent text-accent-foreground text-[16px] font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer transition-opacity"
+        disabled={isBusy}
+        className="h-11 w-full rounded-input bg-accent text-accent-foreground text-[16px] font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer transition-opacity disabled:opacity-60 disabled:cursor-default"
       >
         {connectConfirmed ? (
           <>
             <Check size={18} aria-hidden="true" />
             <span>Connected</span>
           </>
+        ) : isBusy ? (
+          <span>Connecting…</span>
         ) : (
           <span>Connect Chrome Extension</span>
         )}
@@ -100,52 +290,121 @@ function ConnectExtensionContent() {
 
       <div className="flex flex-col gap-2.5">
         <p className="text-[14px] text-ink-secondary">Personal Token</p>
-        <div className="h-12 pl-4 pr-2 rounded-input bg-tint border border-hairline-strong flex items-center justify-between gap-3">
-          <span className="min-w-0 truncate font-mono text-[14px] font-medium text-ink">
-            {activeExtensionToken?.maskedToken ?? "No active token"}
-          </span>
-          <button
-            type="button"
-            onClick={handleTokenAction}
-            className="h-8 px-3 shrink-0 rounded-control bg-canvas border border-hairline text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:border-hairline-strong cursor-pointer transition-colors"
-          >
-            {copied ? (
-              <Check size={14} aria-hidden="true" className="text-accent" />
-            ) : (
-              <Copy size={14} aria-hidden="true" />
-            )}
-            <span>
-              {copied
-                ? "Copied"
-                : activeExtensionToken
-                  ? "Copy"
-                  : "Generate"}
-            </span>
-          </button>
+        <div className="min-h-12 pl-4 pr-2 py-2 rounded-input bg-tint border border-hairline-strong flex items-center justify-between gap-3">
+          {latestPlainTextToken ? (
+            <>
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink select-all">
+                {latestPlainTextToken.plainTextToken}
+              </span>
+              <div className="flex shrink-0 items-center gap-1">
+                {chromeAvailable ? (
+                  <button
+                    type="button"
+                    onClick={handleSend}
+                    disabled={sending}
+                    className="h-8 px-2 rounded-control bg-transparent border-0 text-[13px] font-medium text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-default"
+                  >
+                    <Send size={14} aria-hidden="true" />
+                    <span>Send</span>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="h-8 px-3 shrink-0 rounded-control bg-canvas border border-hairline text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:border-hairline-strong cursor-pointer transition-colors"
+                >
+                  {copied ? (
+                    <Check size={14} aria-hidden="true" className="text-accent" />
+                  ) : (
+                    <Copy size={14} aria-hidden="true" />
+                  )}
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink-secondary">
+                {activeTokens.length > 0
+                  ? "Token shown once on creation"
+                  : "No active token"}
+              </span>
+              <button
+                type="button"
+                onClick={handleConnect}
+                disabled={isBusy}
+                className="h-8 px-3 shrink-0 rounded-control bg-canvas border border-hairline text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:border-hairline-strong cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-default"
+              >
+                <span>Generate</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 pt-1">
-        {extensionTokens.map((token) => (
+      {errorText ? (
+        <p role="alert" className="text-[13px] text-destructive">
+          {errorText}
+        </p>
+      ) : null}
+
+      <div className="flex max-h-[200px] flex-col gap-2 overflow-y-auto pt-1">
+        {extensionTokensLoading && extensionTokens.length === 0 ? (
+          <>
+            <div className="h-5 rounded-control bg-tint" />
+            <div className="h-5 rounded-control bg-tint" />
+          </>
+        ) : null}
+
+        {activeTokens.map((token) => {
+          const rowBusy = busyTokenId === token.id;
+          return (
+            <div
+              key={token.id}
+              className="flex items-center justify-between gap-4"
+            >
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className="truncate text-[14px] font-medium text-ink">
+                  {token.label}
+                </span>
+                <span className="shrink-0 text-[13px] text-ink-secondary tabular-nums">
+                  {formatRelativeTime(token.lastUsedAt)}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleRegenerate(token.id)}
+                  disabled={rowBusy}
+                  className="inline-flex items-center gap-1 text-[13px] font-medium text-ink-secondary hover:text-ink cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-default"
+                >
+                  <Refresh size={14} aria-hidden="true" />
+                  <span>Regenerate</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRevoke(token.id)}
+                  disabled={rowBusy}
+                  className="text-[13px] font-medium text-destructive hover:opacity-80 cursor-pointer transition-opacity disabled:opacity-50 disabled:cursor-default"
+                >
+                  Revoke
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
+        {revokedTokens.map((token) => (
           <div
             key={token.id}
-            className="flex items-center justify-between gap-4"
+            className="flex items-center justify-between gap-4 opacity-60"
           >
-            <div className="flex min-w-0 items-baseline gap-2">
-              <span className="truncate text-[14px] font-medium text-ink">
-                {token.deviceLabel}
-              </span>
-              <span className="shrink-0 text-[13px] text-ink-secondary">
-                {token.lastUsedLabel}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => revokeExtensionToken(token.id)}
-              className="shrink-0 text-[14px] font-medium text-destructive hover:opacity-80 cursor-pointer transition-opacity"
-            >
-              Revoke
-            </button>
+            <span className="truncate text-[14px] font-medium text-ink">
+              {token.label}
+            </span>
+            <span className="shrink-0 text-[13px] text-ink-secondary">
+              Revoked
+            </span>
           </div>
         ))}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Popover, PopoverContent } from "@ui-sdk/react/popover";
 import * as React from "react";
 import { X } from "reicon-react";
 import { cn } from "@/shared/lib/cn";
@@ -35,6 +36,7 @@ export function CategoryTokenInput({
 }: CategoryTokenInputProps) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const [anchorEl, setAnchorEl] = React.useState<HTMLDivElement | null>(null);
   const [query, setQuery] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
   const [isDismissed, setIsDismissed] = React.useState(false);
@@ -57,7 +59,10 @@ export function CategoryTokenInput({
   const isPanelOpen =
     isFocused &&
     !isDismissed &&
-    (matchingSuggestions.length > 0 || normalizedQuery.length > 0);
+    anchorEl !== null &&
+    (matchingSuggestions.length > 0 ||
+      normalizedQuery.length > 0 ||
+      suggestions.length === 0);
 
   function addCategory(raw: string) {
     const trimmed = raw.trim();
@@ -117,7 +122,6 @@ export function CategoryTokenInput({
       }
       return;
     }
-
   }
 
   function handleKeyDownCapture(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -139,9 +143,12 @@ export function CategoryTokenInput({
       }}
     >
       <div
+        ref={setAnchorEl}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("button")) return;
           inputRef.current?.focus();
+          setIsFocused(true);
+          setIsDismissed(false);
         }}
         className="min-h-[42px] px-2.5 py-1.5 rounded-input bg-tint border border-hairline-strong focus-within:border-accent flex items-center flex-wrap gap-1.5 cursor-text"
       >
@@ -184,11 +191,40 @@ export function CategoryTokenInput({
         />
       </div>
 
-      {isPanelOpen ? (
-        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-0.5 shadow-[0_16px_40px_rgba(0,0,0,0.48)]">
+      <Popover
+        open={isPanelOpen}
+        modal={false}
+        onOpenChange={(nextOpen, details) => {
+          if (!nextOpen) {
+            const target = details.event?.target as Node | null;
+            if (
+              details.reason === "outside-press" &&
+              target &&
+              rootRef.current?.contains(target)
+            ) {
+              details.cancel();
+              return;
+            }
+            setIsDismissed(true);
+          }
+        }}
+      >
+        <PopoverContent
+          anchor={anchorEl}
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          collisionPadding={16}
+          initialFocus="none"
+          finalFocus="none"
+          aria-label="Available categories"
+          className="w-(--anchor-width) max-w-none max-h-[min(220px,var(--available-height))] overflow-y-auto overscroll-contain rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-0.5 shadow-[0_16px_40px_rgba(0,0,0,0.48)]"
+        >
           {matchingSuggestions.length === 0 ? (
             <div className="h-9 px-2.5 flex items-center text-[13px] text-ink-secondary">
-              No matching category
+              {suggestions.length === 0
+                ? "No categories yet"
+                : "No matching category"}
             </div>
           ) : (
             matchingSuggestions.map((suggestion, index) => {
@@ -202,28 +238,27 @@ export function CategoryTokenInput({
                   onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => addCategory(suggestion.name)}
                   className={cn(
-                    "h-9 w-full px-2.5 rounded-control flex items-center justify-between gap-3 text-left text-[14px] text-ink cursor-pointer",
+                    "h-9 w-full shrink-0 px-2.5 rounded-control flex items-center justify-between gap-3 text-left text-[14px] text-ink cursor-pointer transition-colors",
                     isActive && "bg-tint",
                   )}
                 >
                   <span className="truncate">
                     <HighlightMatch text={suggestion.name} query={query} />
                   </span>
-                  {isActive ? (
-                    <span className="shrink-0 text-[11px] text-ink-secondary">
-                      Enter ↵
-                    </span>
-                  ) : (
-                    <span className="shrink-0 text-[12px] text-ink-secondary tabular-nums">
-                      {suggestion.count}
-                    </span>
-                  )}
+                  <span
+                    className={cn(
+                      "shrink-0 text-[12px] tabular-nums",
+                      isActive ? "text-ink" : "text-ink-secondary",
+                    )}
+                  >
+                    {suggestion.count}
+                  </span>
                 </button>
               );
             })
           )}
-        </div>
-      ) : null}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

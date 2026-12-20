@@ -290,10 +290,6 @@ export function collectCategorySuggestions(
 ): CategoryTabItem[] {
   const counts = new Map<string, { name: string; count: number }>();
 
-  for (const tag of DEFAULT_CATEGORY_TAGS) {
-    counts.set(tag.toLowerCase(), { name: tag, count: 0 });
-  }
-
   for (const raw of customCategories) {
     const normalized = raw.replace(/\s+/g, " ").trim();
     if (!normalized) continue;
