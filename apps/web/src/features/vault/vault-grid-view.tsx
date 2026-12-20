@@ -74,8 +74,8 @@ export function VaultGridView() {
   return (
     <>
       <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pt-4 pb-8 flex flex-nowrap items-center justify-between gap-6">
-        <div className="flex items-center gap-4 flex-1 min-w-0">
-          <div className="relative flex-1 min-w-0 overflow-hidden">
+        <div className="flex items-center gap-6 flex-1 min-w-0">
+          <div className="relative min-w-0 overflow-hidden">
             <Tabs
               value={effectiveCategory}
               onValueChange={(value) => setActiveCategory(value ?? "All")}
@@ -85,7 +85,7 @@ export function VaultGridView() {
                 ref={tabsListRef}
                 onScroll={updateScrollFade}
                 aria-label="Categories"
-                className="flex items-center gap-7 overflow-x-auto whitespace-nowrap border-0 bg-transparent p-0 pr-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex items-center gap-7 overflow-x-auto whitespace-nowrap border-0 bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {categoryTabs.map((tab) => (
                   <TabsTab

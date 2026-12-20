@@ -14,7 +14,7 @@ import type { CategoryTabItem } from "./vault-filters";
 export interface NewCategoryPopoverProps {
   existingCategories: CategoryTabItem[];
   activeCategory: string;
-  onCreateCategory: (name: string) => string;
+  onCreateCategory: (name: string) => Promise<string>;
   onSelectCategory: (name: string) => void;
 }
 
@@ -27,6 +27,7 @@ export function NewCategoryPopover({
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const normalizedDraft = draft.replace(/\s+/g, " ").trim();
   const duplicate =
@@ -47,8 +48,9 @@ export function NewCategoryPopover({
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
     if (!normalizedDraft) {
       setErrorMessage("Enter a category name");
       return;
@@ -62,10 +64,20 @@ export function NewCategoryPopover({
       return;
     }
 
-    const created = onCreateCategory(normalizedDraft);
-    onSelectCategory(created);
-    resetDraft();
-    setOpen(false);
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      const created = await onCreateCategory(normalizedDraft);
+      onSelectCategory(created);
+      resetDraft();
+      setOpen(false);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Failed to create category",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -120,16 +132,17 @@ export function NewCategoryPopover({
             <button
               type="button"
               onClick={() => handleOpenChange(false)}
-              className="h-8 px-3 rounded-control bg-transparent text-[13px] font-medium text-ink-secondary hover:bg-tint hover:text-ink cursor-pointer transition-colors"
+              disabled={isSubmitting}
+              className="h-8 px-3 rounded-control bg-transparent text-[13px] font-medium text-ink-secondary hover:bg-tint hover:text-ink cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={!normalizedDraft || duplicate}
+              disabled={!normalizedDraft || duplicate || isSubmitting}
               className="h-8 px-3.5 rounded-control bg-accent text-[13px] font-medium text-accent-foreground hover:opacity-90 cursor-pointer transition-opacity disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              Create
+              {isSubmitting ? "Creating…" : "Create"}
             </button>
           </div>
         </form>

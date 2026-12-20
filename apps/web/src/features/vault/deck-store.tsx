@@ -47,7 +47,7 @@ export interface DeckStoreContextValue {
   libraries: LibraryWithCollections[];
   collections: Collection[];
   customCategories: string[];
-  createCategory: (name: string) => string;
+  createCategory: (name: string) => Promise<string>;
   profile: DeckProfile;
   theme: "dark" | "light";
   setTheme: (theme: "dark" | "light") => void;
@@ -253,35 +253,8 @@ function buildUpdateBody(patch: UpdateLibraryPatch): {
   return body;
 }
 
-const CUSTOM_CATEGORIES_EVENT = "uideck:custom-categories-change";
-
-function readStoredCustomCategories(storageKey: string): string {
-  if (typeof window === "undefined") return "[]";
-  try {
-    return window.localStorage.getItem(storageKey) ?? "[]";
-  } catch {
-    return "[]";
-  }
-}
-
-function subscribeCustomCategories(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener("storage", callback);
-  window.addEventListener(CUSTOM_CATEGORIES_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(CUSTOM_CATEGORIES_EVENT, callback);
-  };
-}
-
-function parseCustomCategories(raw: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === "string");
-  } catch {
-    return [];
-  }
+interface CategoryResponseBody extends ApiErrorPayload {
+  category: { id: string; name: string; createdAt: string };
 }
 
 export function DeckStoreProvider({
@@ -297,15 +270,8 @@ export function DeckStoreProvider({
   const [collections, setCollections] = React.useState<Collection[]>(
     initialData.collections,
   );
-  const customCategoriesKey = `uideck:custom-categories:${initialData.profile.id}`;
-  const rawCustomCategories = React.useSyncExternalStore(
-    subscribeCustomCategories,
-    () => readStoredCustomCategories(customCategoriesKey),
-    () => "[]",
-  );
-  const customCategories = React.useMemo(
-    () => parseCustomCategories(rawCustomCategories),
-    [rawCustomCategories],
+  const [customCategories, setCustomCategories] = React.useState<string[]>(
+    initialData.categories,
   );
   const theme = React.useSyncExternalStore(
     subscribeTheme,
@@ -336,6 +302,7 @@ export function DeckStoreProvider({
 
   const librariesRef = React.useRef(libraries);
   const collectionsRef = React.useRef(collections);
+  const customCategoriesRef = React.useRef(customCategories);
   const mountedRef = React.useRef(true);
   const extensionTokensSeqRef = React.useRef(0);
   const noteTimersRef = React.useRef<Map<string, number>>(new Map());
@@ -376,15 +343,14 @@ export function DeckStoreProvider({
   }, []);
 
   const createCategory = React.useCallback(
-    (rawName: string) => {
+    async (rawName: string): Promise<string> => {
       const normalized = rawName.replace(/\s+/g, " ").trim().slice(0, 40);
-      if (!normalized) return normalized;
+      if (!normalized) {
+        throw new Error("Enter a category name");
+      }
 
-      const current = parseCustomCategories(
-        readStoredCustomCategories(customCategoriesKey),
-      );
       const key = normalized.toLowerCase();
-      const existingInCustom = current.find(
+      const existingInCustom = customCategoriesRef.current.find(
         (item) => item.toLowerCase() === key,
       );
       if (existingInCustom) return existingInCustom;
@@ -394,21 +360,38 @@ export function DeckStoreProvider({
         .find((item) => item.trim().toLowerCase() === key);
       if (existingInLibs) return existingInLibs.trim();
 
-      const next = [...current, normalized];
-      if (typeof window !== "undefined") {
-        try {
-          window.localStorage.setItem(
-            customCategoriesKey,
-            JSON.stringify(next),
-          );
-          window.dispatchEvent(new Event(CUSTOM_CATEGORIES_EVENT));
-        } catch {
-          // Ignore quota/storage errors
+      let response: Response;
+      try {
+        response = await fetch("/api/categories", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: normalized }),
+        });
+      } catch {
+        throw new Error("Failed to create category");
+      }
+
+      const payload = await readPayload<CategoryResponseBody>(response);
+      if (!response.ok || !payload.category) {
+        throw new Error(errorMessage(payload, "Failed to create category"));
+      }
+
+      const createdName = payload.category.name;
+      if (
+        !customCategoriesRef.current.some(
+          (item) => item.toLowerCase() === createdName.toLowerCase(),
+        )
+      ) {
+        const next = [...customCategoriesRef.current, createdName];
+        customCategoriesRef.current = next;
+        if (mountedRef.current) {
+          setCustomCategories(next);
         }
       }
-      return normalized;
+
+      return createdName;
     },
-    [customCategoriesKey],
+    [],
   );
 
   React.useEffect(() => {

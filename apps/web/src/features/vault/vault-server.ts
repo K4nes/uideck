@@ -18,6 +18,7 @@ export interface VaultInitialData {
   profile: UserProfile;
   libraries: LibraryWithCollections[];
   collections: Collection[];
+  categories: string[];
 }
 
 type SupabaseServerClient = Awaited<
@@ -92,7 +93,7 @@ export async function loadVaultInitialData(): Promise<VaultInitialData> {
 
   const profile = await ensureProfile(supabase, user.id);
 
-  const [librariesResult, collectionsResult, linksResult] =
+  const [librariesResult, collectionsResult, linksResult, categoriesResult] =
     await Promise.all([
       supabase
         .from("libraries")
@@ -107,6 +108,11 @@ export async function loadVaultInitialData(): Promise<VaultInitialData> {
       supabase
         .from("collection_libraries")
         .select("collection_id, library_id"),
+      supabase
+        .from("categories")
+        .select("name")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true }),
     ]);
 
   if (librariesResult.error) {
@@ -120,6 +126,11 @@ export async function loadVaultInitialData(): Promise<VaultInitialData> {
   if (linksResult.error) {
     throw new Error(
       `Failed to load collection links: ${linksResult.error.message}`,
+    );
+  }
+  if (categoriesResult.error) {
+    throw new Error(
+      `Failed to load categories: ${categoriesResult.error.message}`,
     );
   }
 
@@ -149,5 +160,6 @@ export async function loadVaultInitialData(): Promise<VaultInitialData> {
     profile,
     libraries,
     collections,
+    categories: (categoriesResult.data ?? []).map((row) => row.name),
   };
 }
