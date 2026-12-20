@@ -28,7 +28,7 @@ test.describe('vault libraries', { session: 'user' }, () => {
     await screen.getByRole('dialog').waitFor({ state: 'hidden' });
 
     await expect(
-      screen.getByRole('article').filter({ hasText: /^Example\b/ }),
+      screen.getByRole('article').getByRole('heading', 'Example'),
     ).toBeVisible();
   });
 
@@ -69,11 +69,19 @@ test.describe('vault libraries', { session: 'user' }, () => {
         },
       },
     );
-    await screen.getByRole('heading', updatedName).waitFor();
+    const updatedCard = screen
+      .getByRole('article')
+      .getByRole('heading', updatedName);
+    await updatedCard.waitFor();
     await app.open('/vault');
 
-    await expect(screen.getByRole('heading', updatedName)).toBeVisible();
-    await expect(screen.getByRole('heading', newerName)).toBeVisible();
+    await expect(updatedCard).toBeVisible();
+    await expect(
+      screen.getByRole('article').getByRole('heading', olderName),
+    ).toHaveCount(0);
+    await expect(
+      screen.getByRole('article').getByRole('heading', newerName),
+    ).toBeVisible();
   });
 
   test('deletes the second library from the detail sheet and preserves the first', async ({
@@ -105,10 +113,15 @@ test.describe('vault libraries', { session: 'user' }, () => {
       'Open the details sheet for {name}, open the manage menu, choose "Delete", confirm deletion in the dialog, and stop once the card is removed.',
       { params: { name: unique(olderName) } },
     );
-    await screen.getByRole('heading', olderName).waitFor({ state: 'hidden' });
+    const olderCard = screen
+      .getByRole('article')
+      .getByRole('heading', olderName);
+    await olderCard.waitFor({ state: 'hidden' });
     await app.open('/vault');
 
-    await expect(screen.getByRole('heading', olderName)).toHaveCount(0);
-    await expect(screen.getByRole('heading', newerName)).toBeVisible();
+    await expect(olderCard).toHaveCount(0);
+    await expect(
+      screen.getByRole('article').getByRole('heading', newerName),
+    ).toBeVisible();
   });
 });
