@@ -1,4 +1,5 @@
 export { createSupabaseBrowserClient } from "./client";
+export { createSupabasePublicClient } from "./public";
 export { createSupabaseServerClient } from "./server";
 export { createSupabaseAdminClient } from "./admin";
 export {

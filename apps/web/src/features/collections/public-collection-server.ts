@@ -2,8 +2,9 @@ import {
   PublicCollectionViewSchema,
   type PublicCollectionView,
 } from "@uideck/shared";
+import { io } from "next/cache";
 import { cache } from "react";
-import { createSupabaseServerClient, hasSupabasePublicEnv } from "@/lib/supabase";
+import { createSupabasePublicClient, hasSupabasePublicEnv } from "@/lib/supabase";
 
 /**
  * Loads a public collection shelf via the safe SECURITY DEFINER RPC
@@ -24,7 +25,9 @@ export const loadPublicCollection = cache(
       return null;
     }
 
-    const supabase = await createSupabaseServerClient();
+    await io();
+
+    const supabase = createSupabasePublicClient();
     const { data, error } = await supabase.rpc("get_public_collection", {
       p_username: cleanUsername,
       p_slug: cleanSlug,
