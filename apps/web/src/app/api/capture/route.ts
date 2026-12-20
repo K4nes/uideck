@@ -7,6 +7,8 @@ import { verifyExtensionBearerToken } from "@/features/capture/extension-tokens"
 import { runLibraryMetadataCrawl } from "@/features/enrichment";
 import { parseJsonBody, validateInput } from "@/lib/api-helpers";
 
+export const maxDuration = 60;
+
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 export async function POST(request: Request) {

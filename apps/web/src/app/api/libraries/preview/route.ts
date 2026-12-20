@@ -16,6 +16,8 @@ import {
   isPublicHttpUrl,
 } from "@/lib/screenshot";
 
+export const maxDuration = 60;
+
 const PreviewRequestSchema = z.object({
   url: LibraryUrlSchema,
 });

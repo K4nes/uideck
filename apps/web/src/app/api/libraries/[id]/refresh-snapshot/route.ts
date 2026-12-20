@@ -8,6 +8,8 @@ import {
   validateUuidParam,
 } from "@/lib/api-helpers";
 
+export const maxDuration = 60;
+
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },

@@ -22,6 +22,8 @@ import {
   validateInput,
 } from "@/lib/api-helpers";
 
+export const maxDuration = 60;
+
 export async function GET() {
   const auth = await authenticateRoute();
   if (!auth.ok) return auth.response;
