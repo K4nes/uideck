@@ -1,5 +1,6 @@
 import {
   ALLOWED_ORIGINS,
+  getConnection,
   normalizeAllowedApiBaseUrl,
   saveConnection,
 } from "../lib/storage";
@@ -13,7 +14,7 @@ interface ConnectTokenMessage {
 export default defineBackground(() => {
   chrome.runtime.onMessageExternal.addListener(
     (message: ConnectTokenMessage, sender, sendResponse) => {
-      if (message?.type !== "UIDECK_CONNECT_TOKEN") {
+      if (message?.type !== "UIDECK_PING" && message?.type !== "UIDECK_CONNECT_TOKEN") {
         return false;
       }
 
@@ -24,6 +25,15 @@ export default defineBackground(() => {
       if (!isAllowedSender) {
         sendResponse({ ok: false, error: "Untrusted origin" });
         return false;
+      }
+
+      if (message.type === "UIDECK_PING") {
+        getConnection()
+          .then((conn) => sendResponse({ ok: true, connected: Boolean(conn) }))
+          .catch(() =>
+            sendResponse({ ok: false, error: "Failed to check connection" }),
+          );
+        return true;
       }
 
       if (typeof message.token !== "string" || !message.token.trim()) {

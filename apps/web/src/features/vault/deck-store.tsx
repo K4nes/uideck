@@ -82,10 +82,7 @@ export interface DeckStoreContextValue {
   latestPlainTextToken: EphemeralExtensionToken | null;
   refreshExtensionTokens: () => Promise<void>;
   mintExtensionToken: (label?: string) => Promise<MintedExtensionToken>;
-  revokeExtensionToken: (tokenId: string) => Promise<ExtensionTokenSummary>;
-  regenerateExtensionToken: (
-    tokenId: string,
-  ) => Promise<MintedExtensionToken>;
+  revokeExtensionToken: (tokenId: string) => Promise<string>;
   clearLatestPlainTextToken: () => void;
 
   addLibrary: (draft: AddLibraryDraft) => Promise<LibraryWithCollections>;
@@ -170,12 +167,6 @@ interface ExtensionTokensBody extends ApiErrorPayload {
 
 interface MintExtensionTokenBody extends ApiErrorPayload, MintedExtensionToken {}
 
-interface RegenerateExtensionTokenBody
-  extends ApiErrorPayload,
-    MintedExtensionToken {
-  revokedToken: ExtensionTokenSummary;
-}
-
 interface LibraryResponseBody extends ApiErrorPayload {
   library: LibraryWithCollections;
 }
@@ -192,7 +183,6 @@ interface CollectionResponseBody extends ApiErrorPayload {
 interface RevokeExtensionTokenBody extends ApiErrorPayload {
   revoked: true;
   id: string;
-  token: ExtensionTokenSummary;
 }
 
 async function readPayload<T extends ApiErrorPayload>(
@@ -1240,7 +1230,7 @@ export function DeckStoreProvider({
   );
 
   const revokeExtensionToken = React.useCallback(
-    async (tokenId: string): Promise<ExtensionTokenSummary> => {
+    async (tokenId: string): Promise<string> => {
       extensionTokensSeqRef.current += 1;
       let response: Response;
       try {
@@ -1254,73 +1244,23 @@ export function DeckStoreProvider({
       }
 
       const payload = await readPayload<RevokeExtensionTokenBody>(response);
-      if (!response.ok || !payload.token) {
+      if (!response.ok || !payload.revoked || !payload.id) {
         const message = errorMessage(payload, "Failed to revoke extension token");
         if (mountedRef.current) setExtensionTokensError(message);
         throw new Error(message);
       }
 
-      const token = payload.token;
+      const deletedId = payload.id;
       if (mountedRef.current) {
         setExtensionTokens((prev) =>
-          prev.some((item) => item.id === token.id)
-            ? prev.map((item) => (item.id === token.id ? token : item))
-            : [token, ...prev],
+          prev.filter((item) => item.id !== deletedId),
         );
         setLatestPlainTextToken((prev) =>
           prev?.tokenId === tokenId ? null : prev,
         );
         setExtensionTokensError(null);
       }
-      return token;
-    },
-    [],
-  );
-
-  const regenerateExtensionToken = React.useCallback(
-    async (tokenId: string): Promise<MintedExtensionToken> => {
-      extensionTokensSeqRef.current += 1;
-      let response: Response;
-      try {
-        response = await fetch(`/api/extension-tokens/${tokenId}/regenerate`, {
-          method: "POST",
-        });
-      } catch {
-        const message = "Failed to regenerate extension token";
-        if (mountedRef.current) setExtensionTokensError(message);
-        throw new Error(message);
-      }
-
-      const payload =
-        await readPayload<RegenerateExtensionTokenBody>(response);
-      if (
-        !response.ok ||
-        !payload.token ||
-        !payload.plainTextToken ||
-        !payload.revokedToken
-      ) {
-        const message = errorMessage(
-          payload,
-          "Failed to regenerate extension token",
-        );
-        if (mountedRef.current) setExtensionTokensError(message);
-        throw new Error(message);
-      }
-
-      const token = payload.token;
-      const revokedToken = payload.revokedToken;
-      const plainTextToken = payload.plainTextToken;
-      if (mountedRef.current) {
-        setExtensionTokens((prev) => [
-          token,
-          ...prev
-            .filter((item) => item.id !== token.id)
-            .map((item) => (item.id === revokedToken.id ? revokedToken : item)),
-        ]);
-        setLatestPlainTextToken({ tokenId: token.id, plainTextToken });
-        setExtensionTokensError(null);
-      }
-      return { token, plainTextToken };
+      return deletedId;
     },
     [],
   );
@@ -1383,7 +1323,6 @@ export function DeckStoreProvider({
       refreshExtensionTokens,
       mintExtensionToken,
       revokeExtensionToken,
-      regenerateExtensionToken,
       clearLatestPlainTextToken,
       addLibrary,
       updateLibrary,
@@ -1427,7 +1366,6 @@ export function DeckStoreProvider({
       refreshExtensionTokens,
       mintExtensionToken,
       revokeExtensionToken,
-      regenerateExtensionToken,
       clearLatestPlainTextToken,
       addLibrary,
       updateLibrary,

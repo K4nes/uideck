@@ -1,7 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
-  DEFAULT_EXTENSION_TOKEN_SCOPES,
-  ExtensionTokenLabelSchema,
   ExtensionTokenSummarySchema,
   MintExtensionTokenInputSchema,
   MintedExtensionTokenSchema,
@@ -25,10 +23,6 @@ export interface MintExtensionTokenParams {
   userId: string;
   label: string;
   scopes?: readonly TokenScope[];
-}
-
-export interface RegenerateExtensionTokenResult extends MintedExtensionToken {
-  revokedToken: ExtensionTokenSummary;
 }
 
 export type VerifyExtensionTokenErrorCode =
@@ -130,6 +124,7 @@ export async function listExtensionTokens(
     .from("extension_tokens")
     .select("*")
     .eq("user_id", userId)
+    .is("revoked_at", null)
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -165,135 +160,20 @@ export async function revokeExtensionToken(
   supabase: ServerSupabaseClient,
   userId: string,
   tokenId: string,
-): Promise<ExtensionTokenSummary | null> {
-  const { data: existing, error: loadError } = await supabase
+): Promise<string | null> {
+  const { data: deleted, error } = await supabase
     .from("extension_tokens")
-    .select("*")
+    .delete()
     .eq("id", tokenId)
     .eq("user_id", userId)
+    .select("id")
     .maybeSingle();
 
-  if (loadError) {
-    throw new Error(`Failed to load extension token: ${loadError.message}`);
-  }
-  if (!existing) return null;
-  if (existing.revoked_at !== null) {
-    return toExtensionTokenSummary(mapExtensionTokenRow(existing));
+  if (error) {
+    throw new Error(`Failed to revoke extension token: ${error.message}`);
   }
 
-  const { data: updated, error: updateError } = await supabase
-    .from("extension_tokens")
-    .update({ revoked_at: new Date().toISOString() })
-    .eq("id", tokenId)
-    .eq("user_id", userId)
-    .is("revoked_at", null)
-    .select("*")
-    .maybeSingle();
-
-  if (updateError) {
-    throw new Error(`Failed to revoke extension token: ${updateError.message}`);
-  }
-  if (updated) {
-    return toExtensionTokenSummary(mapExtensionTokenRow(updated));
-  }
-
-  // A concurrent revoke won the race; return its result.
-  const { data: refetched, error: refetchError } = await supabase
-    .from("extension_tokens")
-    .select("*")
-    .eq("id", tokenId)
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (refetchError) {
-    throw new Error(`Failed to revoke extension token: ${refetchError.message}`);
-  }
-  if (!refetched) return null;
-
-  return toExtensionTokenSummary(mapExtensionTokenRow(refetched));
-}
-
-export async function regenerateExtensionToken(
-  supabase: ServerSupabaseClient,
-  userId: string,
-  tokenId: string,
-  labelOverride?: string,
-): Promise<RegenerateExtensionTokenResult | null> {
-  const { data: existing, error: loadError } = await supabase
-    .from("extension_tokens")
-    .select("*")
-    .eq("id", tokenId)
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (loadError) {
-    throw new Error(`Failed to load extension token: ${loadError.message}`);
-  }
-  if (!existing) return null;
-
-  const existingRecord = mapExtensionTokenRow(existing);
-  const nextLabel = ExtensionTokenLabelSchema.parse(
-    labelOverride !== undefined ? labelOverride : existing.label,
-  );
-  const nextScopes: readonly TokenScope[] =
-    existingRecord.scopes.length > 0
-      ? existingRecord.scopes
-      : DEFAULT_EXTENSION_TOKEN_SCOPES;
-
-  const revokedToken = toExtensionTokenSummary(existingRecord);
-
-  let revokedSummary: ExtensionTokenSummary;
-  if (existing.revoked_at !== null) {
-    revokedSummary = revokedToken;
-  } else {
-    const { data: updated, error: revokeError } = await supabase
-      .from("extension_tokens")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("id", tokenId)
-      .eq("user_id", userId)
-      .is("revoked_at", null)
-      .select("*")
-      .maybeSingle();
-
-    if (revokeError) {
-      throw new Error(
-        `Failed to revoke extension token: ${revokeError.message}`,
-      );
-    }
-
-    if (updated) {
-      revokedSummary = toExtensionTokenSummary(mapExtensionTokenRow(updated));
-    } else {
-      const { data: refetched, error: refetchError } = await supabase
-        .from("extension_tokens")
-        .select("*")
-        .eq("id", tokenId)
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (refetchError) {
-        throw new Error(
-          `Failed to revoke extension token: ${refetchError.message}`,
-        );
-      }
-      revokedSummary = refetched
-        ? toExtensionTokenSummary(mapExtensionTokenRow(refetched))
-        : revokedToken;
-    }
-  }
-
-  const minted = await mintExtensionToken({
-    supabase,
-    userId,
-    label: nextLabel,
-    scopes: nextScopes,
-  });
-
-  return {
-    token: minted.token,
-    plainTextToken: minted.plainTextToken,
-    revokedToken: revokedSummary,
-  };
+  return deleted ? String(deleted.id) : null;
 }
 
 export async function verifyExtensionBearerToken(

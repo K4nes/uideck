@@ -49,16 +49,16 @@ export async function DELETE(
   if (!idValidation.ok) return idValidation.response;
 
   try {
-    const token = await revokeExtensionToken(
+    const deletedId = await revokeExtensionToken(
       auth.supabase,
       auth.user.id,
       idValidation.id,
     );
-    if (!token) {
+    if (!deletedId) {
       return errorResponse("Extension token not found", 404);
     }
     return NextResponse.json(
-      { revoked: true, id: token.id, token },
+      { revoked: true, id: deletedId },
       { headers: NO_STORE_HEADERS },
     );
   } catch {

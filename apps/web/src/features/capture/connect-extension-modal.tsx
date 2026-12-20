@@ -8,12 +8,16 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import * as React from "react";
-import { Check, Copy, Refresh, Send, X } from "reicon-react";
+import { AlertCircle, Check, Copy, InfoCircle, Send, X } from "reicon-react";
 import { useDeckStore } from "@/features/vault/deck-store";
 
 const CONFIGURED_EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID?.trim() ?? "";
 const HANDOFF_TIMEOUT_MS = 2500;
 const FEEDBACK_RESET_MS = 2000;
+const EXTENSION_NOT_DETECTED_MESSAGE =
+  "Chrome extension not detected. Generate a token below and paste it manually.";
+const HANDOFF_FAILED_MESSAGE =
+  "Couldn't send token to the extension. Copy it below and paste it manually.";
 
 interface ChromeRuntimeLike {
   sendMessage?: (
@@ -96,6 +100,54 @@ function handoffTokenToExtension(plainTextToken: string): Promise<boolean> {
   });
 }
 
+function pingChromeExtension(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const runtime = getChromeRuntime();
+    if (
+      !CONFIGURED_EXTENSION_ID ||
+      typeof runtime?.sendMessage !== "function" ||
+      typeof window === "undefined"
+    ) {
+      resolve(false);
+      return;
+    }
+
+    let settled = false;
+    const timerId = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(false);
+    }, HANDOFF_TIMEOUT_MS);
+
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timerId);
+      resolve(ok);
+    };
+
+    try {
+      runtime.sendMessage(
+        CONFIGURED_EXTENSION_ID,
+        { type: "UIDECK_PING" },
+        (response: unknown) => {
+          if (getChromeRuntime()?.lastError) {
+            finish(false);
+            return;
+          }
+          const okFlag =
+            typeof response === "object" && response !== null && "ok" in response
+              ? (response as { ok?: unknown }).ok
+              : undefined;
+          finish(okFlag === true);
+        },
+      );
+    } catch {
+      finish(false);
+    }
+  });
+}
+
 function formatRelativeTime(iso: string | null): string {
   if (!iso) return "Never used";
   const timestamp = new Date(iso).getTime();
@@ -122,12 +174,12 @@ function ConnectExtensionContent() {
     latestPlainTextToken,
     mintExtensionToken,
     revokeExtensionToken,
-    regenerateExtensionToken,
   } = useDeckStore();
 
   const [isMinting, setIsMinting] = React.useState(false);
   const [isConnecting, setIsConnecting] = React.useState(false);
   const [connectConfirmed, setConnectConfirmed] = React.useState(false);
+  const [connectError, setConnectError] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [sending, setSending] = React.useState(false);
   const [busyTokenId, setBusyTokenId] = React.useState<string | null>(null);
@@ -158,10 +210,6 @@ function ConnectExtensionContent() {
     () => extensionTokens.filter((token) => token.revokedAt === null),
     [extensionTokens],
   );
-  const revokedTokens = React.useMemo(
-    () => extensionTokens.filter((token) => token.revokedAt !== null),
-    [extensionTokens],
-  );
 
   function flashConnected() {
     setConnectConfirmed(true);
@@ -187,16 +235,31 @@ function ConnectExtensionContent() {
 
   async function handleConnect() {
     if (isMinting || isConnecting) return;
-    setIsMinting(true);
+    setConnectError(null);
+    if (!canSendToChromeExtension()) {
+      setConnectError(EXTENSION_NOT_DETECTED_MESSAGE);
+      return;
+    }
+    setIsConnecting(true);
     try {
+      const reachable = await pingChromeExtension();
+      if (!mountedRef.current) return;
+      if (!reachable) {
+        setConnectError(EXTENSION_NOT_DETECTED_MESSAGE);
+        return;
+      }
+
+      setIsMinting(true);
       const minted = await mintExtensionToken();
       if (!mountedRef.current) return;
 
-      if (!canSendToChromeExtension()) return;
-      setIsConnecting(true);
       const delivered = await handoffTokenToExtension(minted.plainTextToken);
       if (!mountedRef.current) return;
-      if (delivered) flashConnected();
+      if (delivered) {
+        flashConnected();
+      } else {
+        setConnectError(HANDOFF_FAILED_MESSAGE);
+      }
     } catch {
       // Store already records extensionTokensError for display.
     } finally {
@@ -204,6 +267,19 @@ function ConnectExtensionContent() {
         setIsMinting(false);
         setIsConnecting(false);
       }
+    }
+  }
+
+  async function handleGenerateToken() {
+    if (isMinting) return;
+    setConnectError(null);
+    setIsMinting(true);
+    try {
+      await mintExtensionToken();
+    } catch {
+      // Store already records extensionTokensError for display.
+    } finally {
+      if (mountedRef.current) setIsMinting(false);
     }
   }
 
@@ -215,29 +291,17 @@ function ConnectExtensionContent() {
 
   async function handleSend() {
     if (!latestPlainTextToken || sending) return;
+    setConnectError(null);
     setSending(true);
     const delivered = await handoffTokenToExtension(
       latestPlainTextToken.plainTextToken,
     );
     if (!mountedRef.current) return;
     setSending(false);
-    if (delivered) flashConnected();
-  }
-
-  async function handleRegenerate(tokenId: string) {
-    if (busyTokenId !== null) return;
-    setBusyTokenId(tokenId);
-    try {
-      const minted = await regenerateExtensionToken(tokenId);
-      if (!mountedRef.current) return;
-      if (canSendToChromeExtension()) {
-        const delivered = await handoffTokenToExtension(minted.plainTextToken);
-        if (mountedRef.current && delivered) flashConnected();
-      }
-    } catch {
-      // Store already records extensionTokensError for display.
-    } finally {
-      if (mountedRef.current) setBusyTokenId(null);
+    if (delivered) {
+      flashConnected();
+    } else {
+      setConnectError(HANDOFF_FAILED_MESSAGE);
     }
   }
 
@@ -288,8 +352,34 @@ function ConnectExtensionContent() {
         )}
       </button>
 
+      {connectError ? (
+        <p
+          role="alert"
+          className="flex items-start gap-1.5 text-[12.5px] leading-[1.4] text-destructive"
+        >
+          <AlertCircle
+            size={14}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0"
+          />
+          <span>{connectError}</span>
+        </p>
+      ) : null}
+
       <div className="flex flex-col gap-2.5">
-        <p className="text-[14px] text-ink-secondary">Personal Token</p>
+        <div className="flex items-center justify-between">
+          <p className="text-[14px] text-ink-secondary">Personal Token</p>
+          {latestPlainTextToken ? (
+            <button
+              type="button"
+              onClick={handleGenerateToken}
+              disabled={isBusy}
+              className="text-[13px] font-medium text-accent hover:opacity-80 cursor-pointer transition-opacity disabled:opacity-50 disabled:cursor-default"
+            >
+              + New
+            </button>
+          ) : null}
+        </div>
         <div className="min-h-12 pl-4 pr-2 py-2 rounded-input bg-tint border border-hairline-strong flex items-center justify-between gap-3">
           {latestPlainTextToken ? (
             <>
@@ -325,13 +415,11 @@ function ConnectExtensionContent() {
           ) : (
             <>
               <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink-secondary">
-                {activeTokens.length > 0
-                  ? "Token shown once on creation"
-                  : "No active token"}
+                Shown once on creation
               </span>
               <button
                 type="button"
-                onClick={handleConnect}
+                onClick={handleGenerateToken}
                 disabled={isBusy}
                 className="h-8 px-3 shrink-0 rounded-control bg-canvas border border-hairline text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:border-hairline-strong cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-default"
               >
@@ -340,6 +428,16 @@ function ConnectExtensionContent() {
             </>
           )}
         </div>
+        {latestPlainTextToken ? (
+          <p className="flex items-start gap-1.5 text-[12.5px] leading-[1.4] text-ink">
+            <InfoCircle
+              size={14}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-accent"
+            />
+            <span>Save this token now — shown only once.</span>
+          </p>
+        ) : null}
       </div>
 
       {errorText ? (
@@ -374,15 +472,6 @@ function ConnectExtensionContent() {
               <div className="flex shrink-0 items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => handleRegenerate(token.id)}
-                  disabled={rowBusy}
-                  className="inline-flex items-center gap-1 text-[13px] font-medium text-ink-secondary hover:text-ink cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-default"
-                >
-                  <Refresh size={14} aria-hidden="true" />
-                  <span>Regenerate</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => handleRevoke(token.id)}
                   disabled={rowBusy}
                   className="text-[13px] font-medium text-destructive hover:opacity-80 cursor-pointer transition-opacity disabled:opacity-50 disabled:cursor-default"
@@ -393,20 +482,6 @@ function ConnectExtensionContent() {
             </div>
           );
         })}
-
-        {revokedTokens.map((token) => (
-          <div
-            key={token.id}
-            className="flex items-center justify-between gap-4 opacity-60"
-          >
-            <span className="truncate text-[14px] font-medium text-ink">
-              {token.label}
-            </span>
-            <span className="shrink-0 text-[13px] text-ink-secondary">
-              Revoked
-            </span>
-          </div>
-        ))}
       </div>
     </>
   );
@@ -414,15 +489,19 @@ function ConnectExtensionContent() {
 
 export function ConnectExtensionModal() {
   const { isConnectExtensionOpen, setConnectExtensionOpen } = useDeckStore();
+  const [sessionKey, setSessionKey] = React.useState(0);
 
   return (
     <Dialog
       open={isConnectExtensionOpen}
-      onOpenChange={(open) => setConnectExtensionOpen(open)}
+      onOpenChange={(open) => {
+        setConnectExtensionOpen(open);
+        if (!open) setSessionKey((key) => key + 1);
+      }}
     >
       <DialogBackdrop className="fixed inset-0 bg-scrim transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none" />
       <DialogContent className="fixed top-1/2 left-1/2 m-0 flex w-[calc(100vw-32px)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 flex-col gap-6 rounded-dialog border border-hairline-strong bg-canvas p-7 text-ink shadow-none outline-none transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none">
-        <ConnectExtensionContent />
+        <ConnectExtensionContent key={sessionKey} />
       </DialogContent>
     </Dialog>
   );
