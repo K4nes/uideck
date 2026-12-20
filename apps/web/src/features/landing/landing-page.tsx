@@ -7,7 +7,6 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import {
   ArrowUpRight,
   ChevronDown,
-  Filter,
   Globe,
   MoreH,
   Plus,
@@ -28,32 +27,26 @@ const HERO_CATEGORIES = [
 const HERO_LIBRARIES = [
   {
     name: "Magic UI",
-    pricing: "Paid",
     screenshot: "/images/samples/magic-ui.avif",
   },
   {
     name: "coss ui",
-    pricing: "Free",
     screenshot: "/images/samples/coss-ui.avif",
   },
   {
     name: "Aceternity UI",
-    pricing: "Paid",
     screenshot: "/images/samples/aceternity-ui.avif",
   },
   {
     name: "Motion Primitives",
-    pricing: "Free",
     screenshot: "/images/samples/motion-primitives.avif",
   },
   {
     name: "Cult UI",
-    pricing: "Paid",
     screenshot: "/images/samples/cult-ui.avif",
   },
   {
     name: "React Bits",
-    pricing: "Free",
     screenshot: "/images/samples/react-bits.avif",
   },
 ] as const;
@@ -67,9 +60,9 @@ const FEATURES = [
   },
   {
     value: "tagging",
-    title: "Pricing & Categories",
+    title: "Categories & Search",
     description:
-      "Tag libraries as Free or Paid, organize custom categories, and find components in seconds.",
+      "Organize custom categories, add notes, and search every library by keyword in seconds.",
   },
   {
     value: "collections",
@@ -121,22 +114,18 @@ const SHELVES = [
 const PUBLIC_LIBRARIES = [
   {
     name: "React Bits",
-    pricing: "Free",
     screenshot: "/images/samples/react-bits.avif",
   },
   {
     name: "Magic UI",
-    pricing: "Paid",
     screenshot: "/images/samples/magic-ui.avif",
   },
   {
     name: "coss ui",
-    pricing: "Free",
     screenshot: "/images/samples/coss-ui.avif",
   },
   {
     name: "Cult UI",
-    pricing: "Paid",
     screenshot: "/images/samples/cult-ui.avif",
   },
 ] as const;
@@ -150,11 +139,6 @@ const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const POPUP_CATEGORIES = ["Animations", "Backgrounds"] as const;
-
-const POPUP_PRICING = [
-  { label: "Free", active: true },
-  { label: "Paid", active: false },
-] as const;
 
 function ExtensionPopup({
   className,
@@ -197,25 +181,6 @@ function ExtensionPopup({
         <span className="text-[13px] leading-[18px] text-ink-secondary">
           reactbits.dev
         </span>
-      </div>
-      <div className="flex flex-col gap-1">
-        <span className="text-[12px] font-medium leading-[16px] text-ink-secondary">
-          Pricing
-        </span>
-        <div className="grid grid-cols-2 gap-1 rounded-input border border-hairline bg-tint p-0.5">
-          {POPUP_PRICING.map((tier) => (
-            <span
-              key={tier.label}
-              className={cn(
-                "flex h-8 items-center justify-center rounded-control text-[14px] font-medium text-ink-secondary",
-                tier.active &&
-                  "border border-hairline bg-canvas font-semibold text-accent",
-              )}
-            >
-              {tier.label}
-            </span>
-          ))}
-        </div>
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-[12px] font-medium leading-[16px] text-ink-secondary">
@@ -325,8 +290,6 @@ function TaggingStage() {
           />
         </div>
         <div className="grid grid-cols-[120px_1fr] items-center gap-x-4 gap-y-3 text-[14px]">
-          <span className="text-ink-secondary">Pricing</span>
-          <span className="font-medium text-ink">Free</span>
           <span className="text-ink-secondary">Collection</span>
           <span className="inline-flex items-center gap-1.5 font-medium text-accent">
             <span>Hero &amp; Shaders</span>
@@ -447,12 +410,9 @@ function PublicShelfStage() {
                   className="object-cover object-top"
                 />
               </div>
-              <div className="flex items-baseline justify-between gap-3 px-1">
-                <span className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
+              <div className="px-1">
+                <span className="block truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
                   {library.name}
-                </span>
-                <span className="shrink-0 text-[14px] text-ink-secondary">
-                  {library.pricing}
                 </span>
               </div>
             </div>
@@ -781,14 +741,6 @@ export function LandingPage() {
                     <Plus size={16} />
                   </span>
                 </div>
-                <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-control border border-hairline-strong bg-tint pl-3 pr-4 text-[14px] font-medium text-ink">
-                  <Filter
-                    size={16}
-                    aria-hidden="true"
-                    className="text-ink-secondary"
-                  />
-                  <span>Filter</span>
-                </span>
               </div>
 
               <div className="mt-8 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-9">
@@ -811,12 +763,9 @@ export function LandingPage() {
                         <ArrowUpRight size={15} className="text-accent" />
                       </span>
                     </div>
-                    <figcaption className="flex items-baseline justify-between gap-4 px-1">
-                      <span className="min-w-0 truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                    <figcaption className="px-1">
+                      <span className="block truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
                         {library.name}
-                      </span>
-                      <span className="shrink-0 text-[14px] text-ink-secondary">
-                        {library.pricing}
                       </span>
                     </figcaption>
                   </figure>

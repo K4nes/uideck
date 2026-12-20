@@ -1,6 +1,5 @@
 "use client";
 
-import { PRICING_TIER_LABELS } from "@uideck/shared";
 import {
   Dialog,
   DialogBackdrop,
@@ -119,9 +118,6 @@ export function SearchCommandDialog() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-[14px] text-ink-secondary group-data-[selected=true]:text-accent group-data-[selected=true]:font-medium">
-                      {PRICING_TIER_LABELS[library.pricing]}
-                    </span>
                     <ArrowUpRight
                       size={18}
                       className="text-accent opacity-0 group-data-[selected=true]:opacity-100"

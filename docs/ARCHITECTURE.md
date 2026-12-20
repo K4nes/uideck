@@ -29,7 +29,7 @@
 | Extension (Day 2) | WXT (MV3 + React + Tailwind) | `chrome.tabs.captureVisibleTab` + scoped Bearer token in `chrome.storage.local` |
 | Metadata Crawl (Day 2) | `cheerio` DOM heuristics (no LLM) | Deterministic crawl for `search_keywords` + optional `pricing` / `stack` hints; categories are manual. Public library pages ONLY (never user notes or emails); never overwrite user-edited fields |
 
-**Pricing & Stack (v0.1):** Pricing is binary (`free | paid`). The `Stack` UI was removed from `Add URL` and `Detail Sheet` for v0.1 simplicity, while `libraries.stack` remains non-destructively in Postgres and `@uideck/shared`.
+**Pricing & Stack (v0.1):** The Pricing UI (segmented controls in `Add URL`, `Detail Sheet` / `Edit details`, `04 Extension Popup`, and the `07 Filter Popover`) and the `Stack` UI were removed for v0.1 simplicity — too many UI libraries are both Free and Pro. `public.libraries.pricing` (`free | paid`, `default 'free'`) and `libraries.stack` remain non-destructively in Postgres and `@uideck/shared`, matching the same strategy, so both can return later without a migration.
 
 ---
 
@@ -75,7 +75,7 @@ uideck/
 │   │       │   └── api/            # libraries, capture, extension-tokens, collections
 │   │       ├── features/           # Flat Feature-First modules
 │   │       │   ├── auth/           # Split login UI, magic-link flow, session helpers
-│   │       │   ├── vault/          # Grid, cards, category/pricing filters, Detail Sheet, Add URL, ⌘K Search, DB queries
+│   │       │   ├── vault/          # Grid, cards, category tabs + `+` New Category popover, Detail Sheet, Add URL, ⌘K Search, DB queries
 │   │       │   ├── collections/    # 3-tile shelf, New/Rename modals, Change Collection popover, DB queries
 │   │       │   ├── capture/        # Extension token SHA-256 mint/verify/revoke, Connect modal, /api/capture logic
 │   │       │   └── enrichment/     # Lightweight cheerio DOM heuristics & keyword indexing (no LLM)
@@ -96,7 +96,7 @@ uideck/
 2. **Extension Security:** Store only SHA-256 `token_hash` in `extension_tokens`; plaintext token shown once and stored solely in `chrome.storage.local`. Scopes locked to `capture:write` and `collections:read`.
 3. **Crawl Privacy & User Edits:** Never expose `personal_note` or user emails to external crawlers or services — public library pages only. Always merge crawled results via `mergeEnrichmentRespectingUserEdits()` so user-edited fields (`categories`, `pricing`, `stack`) are never overwritten.
 4. **Public Shelves:** `/u/:username/:slug` only renders collections with `is_public = true` and **never** exposes `personal_note`, user email, or internal `enrichment_meta`.
-5. **V2 Visual Guardrails:** Graphite Dark default (`#141416` canvas, `#1D1D20` surface, `#222226` tint, `#2997FF` accent, `1px` hairlines), Geist font, `4px` spacing grid, zero gradients, zero boxes-in-boxes, no helper subtitles, Pricing-only filter popover (`Free` / `Paid`), existing-collections-only `Change collection` popover.
+5. **V2 Visual Guardrails:** Graphite Dark default (`#141416` canvas, `#1D1D20` surface, `#222226` tint, `#2997FF` accent, `1px` hairlines), Geist font, `4px` spacing grid, zero gradients, zero boxes-in-boxes, no helper subtitles, no `Filter` popover or pricing labels (Pricing UI removed for v0.1; `libraries.pricing` retained non-destructively), existing-collections-only `Change collection` popover.
 
 ---
 
@@ -115,7 +115,7 @@ uideck/
 |---|---|
 | **04 · Supabase Schema, RLS, Storage & Auth** | `supabase/migrations/`, `apps/web/src/lib/supabase/`, `apps/web/src/proxy.ts` |
 | **05 · `/login` Split Auth & Check Email** | `apps/web/src/app/login/`, `apps/web/src/app/auth/callback/`, `apps/web/src/features/auth/` |
-| **06 · `/vault` Shell, Grid, Tabs & Filter** | `apps/web/src/app/vault/`, `apps/web/src/features/vault/` |
+| **06 · `/vault` Shell, Grid, Tabs & New Category Popover** | `apps/web/src/app/vault/`, `apps/web/src/features/vault/` |
 | **07 · Add URL Modal + Screenshots** | `apps/web/src/features/vault/`, `apps/web/src/lib/screenshot.ts`, `apps/web/src/app/api/libraries/` |
 | **08 · Detail Sheet, Edit & Delete** | `apps/web/src/features/vault/`, `apps/web/src/app/api/libraries/[id]/` |
 | **09 · Extension Tokens & Connect Modal** | `apps/web/src/features/capture/`, `apps/web/src/app/api/extension-tokens/` |

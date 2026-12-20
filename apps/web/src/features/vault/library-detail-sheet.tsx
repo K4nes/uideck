@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  PRICING_TIERS,
-  PRICING_TIER_LABELS,
-  type LibraryWithCollections,
-  type PricingTier,
-} from "@uideck/shared";
+import type { LibraryWithCollections } from "@uideck/shared";
 import { Button } from "@ui-sdk/react/button";
 import {
   Dialog,
@@ -23,10 +18,6 @@ import {
   MenuItemIcon,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import { Textarea } from "@ui-sdk/react/textarea";
 import Image from "next/image";
 import * as React from "react";
@@ -61,7 +52,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
 
   const [draftName, setDraftName] = React.useState("");
   const [draftUrl, setDraftUrl] = React.useState("");
-  const [draftPricing, setDraftPricing] = React.useState<PricingTier>("free");
   const [draftCategories, setDraftCategories] = React.useState<string[]>([]);
   const [draftNote, setDraftNote] = React.useState("");
 
@@ -73,7 +63,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
   function startEdit() {
     setDraftName(library.name);
     setDraftUrl(library.url);
-    setDraftPricing(library.pricing);
     setDraftCategories(library.categories);
     setDraftNote(library.personalNote ?? "");
     setSaveError(null);
@@ -95,7 +84,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
       await updateLibrary(library.id, {
         name: draftName,
         url: draftUrl,
-        pricing: draftPricing,
         categories: draftCategories.map((tag) => tag.trim()).filter(Boolean),
         personalNote: draftNote,
       });
@@ -216,12 +204,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
             )}
           </div>
 
-          <div className="grid grid-cols-[120px_1fr] gap-y-4 gap-x-4 text-[14px] items-center">
-            <span className="text-ink-secondary">Pricing</span>
-            <span className="font-medium text-ink">
-              {PRICING_TIER_LABELS[library.pricing]}
-            </span>
-
+          <div className="grid grid-cols-[120px_1fr] gap-x-4 text-[14px] items-center">
             <span className="text-ink-secondary">Collection</span>
             <div className="min-w-0">
               <ChangeCollectionPopover
@@ -343,29 +326,6 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
                 onValueChange={setDraftUrl}
                 className="h-10 px-3.5 rounded-input bg-tint border border-hairline-strong text-[14px] text-ink"
               />
-            </Field>
-
-            <Field name="edit-pricing" className="flex flex-col gap-2">
-              <FieldLabel className="text-[14px] font-normal text-ink-secondary">
-                Pricing
-              </FieldLabel>
-              <SegmentedControl
-                value={draftPricing}
-                onValueChange={(next) => {
-                  if (next) setDraftPricing(next as PricingTier);
-                }}
-                className="grid grid-cols-2 gap-1 p-1 rounded-input bg-tint border border-hairline"
-              >
-                {PRICING_TIERS.map((tier) => (
-                  <SegmentedControlItem
-                    key={tier}
-                    value={tier}
-                    className="h-9 rounded-control text-[14px] font-medium text-ink-secondary cursor-pointer data-checked:bg-canvas data-checked:border data-checked:border-hairline data-checked:text-accent data-checked:font-semibold"
-                  >
-                    {PRICING_TIER_LABELS[tier]}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
             </Field>
 
             <div className="flex flex-col gap-2">

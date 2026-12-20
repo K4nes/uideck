@@ -16,8 +16,8 @@
 | **Auth (Extension)** | **Option B — Scoped Bearer Token** (`extension_tokens`, SHA-256 hash) | Scopes `capture:write`, `collections:read`. Stored solely in `chrome.storage.local` via `externally_connectable` or one-time copy-paste. |
 | **Public Handle** | **Auto-generated random readable handle** (`profiles.username`) | Generated silently on first sign-up (e.g., `quiet-moss-42`), editable later. Zero email exposure, zero onboarding friction. |
 | **Collections** | **Many-to-Many** (`collection_libraries` join table) | One library can belong to multiple collections; Detail Sheet shows `Hero & Shaders, +1` when assigned to multiple. |
-| **Categories** | **Manual — Vault Bar Inline `+` Popover (Variant A1)** | Created **only** via the quiet `+` button in the Vault category bar (`272px` anchored popover with live preview row + overflow category counts; see Doop frame `qcW-op2xi1`). Optional at capture time so 1-click saving stays fast. `04 Extension Popup` capture and `03c Edit Details` both use the Token Input + Typeahead to assign from **existing categories only** (no inline creation in either), so pricing + categories are set during capture with no follow-up edit step. |
-| **Pricing & Stack (v0.1)** | **Binary pricing (`free \| paid`)** | Set in `06 Add URL Modal`, `04 Extension Popup` capture, and `03c Edit Details`. `Stack` was removed from the `06 Add URL Modal`, `04 Extension Popup`, and `03 Detail Sheet` / `03c Edit Details` UI for v0.1 simplicity; `libraries.stack` stays non-destructively in Postgres / `@uideck/shared` so it can return later without a migration. |
+| **Categories** | **Manual — Vault Bar Inline `+` Popover (Variant A1)** | Created **only** via the quiet `+` button in the Vault category bar (`272px` anchored popover with live preview row + overflow category counts; see Doop frame `qcW-op2xi1`). Optional at capture time so 1-click saving stays fast. `04 Extension Popup` capture and `03c Edit Details` both use the Token Input + Typeahead to assign from **existing categories only** (no inline creation in either), so categories are set during capture with no follow-up edit step. |
+| **Pricing & Stack (v0.1)** | **Removed from UI for v0.1** | The Pricing UI (segmented controls in `Add URL`, `Detail Sheet` / `Edit details`, and `04 Extension Popup`, plus the `07 Filter Popover`) was removed for v0.1 simplicity — too many UI libraries are both Free and Pro. `libraries.pricing` (`free \| paid`, `default 'free'`) stays non-destructively in Postgres / `@uideck/shared`, matching the existing `libraries.stack` strategy, so both can return later without a migration. |
 | **Metadata & Keyword Indexing** | **Non-AI `cheerio` DOM crawl (no LLM / decision model)** | Replaced the earlier `gemini-decision-2` + `gemini-3.5-flash-lite` plan as overkill for v0.1. A lightweight `fetch` + `cheerio` crawl (plus extension DOM signals) extracts `title`, `search_keywords` (meta description, headings, `/components` & `/docs` slugs), and optional `pricing` / `stack` hints. Store crawl provenance in `enrichment_meta` JSONB, never overwrite user-edited fields, and crawl public library pages only. |
 | **Delete Actions** | Lightweight **`360px` destructive confirm dialogs** (`#FF453A`) | Match `08` / `09c` modal tokens during implementation (`Delete library` / `Delete collection`). |
 
@@ -57,9 +57,9 @@ Never violate or re-add any of the following:
 1. **No boxes inside boxes, no nested cards, no extra dividers, no fake browser/window chrome.**
 2. **No taglines, subtitles, eyebrow labels, secondary labels, or explanatory helper text.** Separate levels with alignment, weight, contrast, and whitespace.
 3. **No gradients, neon/saturated UI colors, complex shadows, or colored status dots.**
-4. **No `Status` (`Go-To`) filter** — `07 Filter Popover` filters **Pricing only** (`Free`, `Paid`).
+4. **No `Filter` popover and no pricing UI** — the `07 Filter Popover` and all Pricing controls/labels were removed for v0.1 simplicity (see `Pricing & Stack (v0.1)` above). `07 Filter Popover` Doop frames are archived only. No `Status` (`Go-To`) filter.
 5. **No frame-based flow banners or arrow frames** on Doop canvases.
-6. **Library Card Anatomy:** `16:10` screenshot (`1px` hairline, intent-only `Open ↗` pill on hover) + text-only name left & muted pricing right. **No favicons, no monograms, no descriptions.**
+6. **Library Card Anatomy:** `16:10` screenshot (`1px` hairline, intent-only `Open ↗` pill on hover) + text-only name left (`Indexing…` on the right only while pending; no pricing label). **No favicons, no monograms, no descriptions.**
 7. **Auth Screens (`11` & `11b`) User Edits — Locked as-is:**
    - **Google OAuth + Email Magic Link only** (no `Continue with GitHub` button).
    - **No top-right status labels** (`Passwordless sign-in` / `Magic link sent`).
@@ -69,7 +69,7 @@ Never violate or re-add any of the following:
 8. **Photography Taste:** User rejected sterile dark-void CGI/glass/abstract renders and artificial props. Keep editorial photography 100% real-world, warm natural daylight, authentic film texture (user has `sunlit-studio-still.png` saved locally for `apps/web/public/images/`).
 9. **`03d Change Collection`:** Strictly for arranging an item into existing collections — **no `+ New collection` button** inside the popover.
 10. **`03c Edit Details`:** Uses **V2 Token Input + Typeahead** for `Categories` to pick from **existing categories only** (never wrapping static pill buttons, and **no inline create** inside `Edit details` — new categories are created from the Vault category bar `+` popover). The same rule holds for `04 Extension Popup` capture: existing categories only, no inline create, no `Enter ↵` hint.
-11. **Real V2 UI in Demos:** Always embed/reuse actual locked `UIDeck UI v2` screens and `<doop-use>` components (`V2TopBar`, `V2NavTab`, `V2Button`, `V2LibraryItem`, `V2FilterToggle`)—never generic SaaS mockups.
+11. **Real V2 UI in Demos:** Always embed/reuse actual locked `UIDeck UI v2` screens and `<doop-use>` components (`V2TopBar`, `V2NavTab`, `V2Button`, `V2LibraryItem`)—never generic SaaS mockups.
 
 ---
 
@@ -79,7 +79,7 @@ Never violate or re-add any of the following:
 | Page | Page ID | Purpose |
 |---|---|---|
 | **UIDeck UI v2** | `LVe_4qY2tc` | **Master locked design** — 34 organized screens, 0 overlaps, clickable Graphite Dark prototype starting at `Rgstjskh_2`. |
-| **Components** | `page-mxpr3c6w` | Reusable `<doop-use>` V2 components (`V2TopBar`, `V2NavTab`, `V2Button`, `V2LibraryItem`, `V2FilterToggle`). |
+| **Components** | `page-mxpr3c6w` | Reusable `<doop-use>` V2 components (`V2TopBar`, `V2NavTab`, `V2Button`, `V2LibraryItem`). |
 | **Landing References** | `CUT_o49SXq` | 16 verified live landing page screenshots (4×4 grid). |
 | **Login References** | `9p7a8MiyUQ` | 24 split-login references (12 showcase + 12 live; user favorites: **fal.ai, Krea, Higgsfield, Leonardo, Neon, Kling**). |
 | **Design References** / **UIDeck UI v1** | `fnSo9uKA18:page1` / `M4jpHhPf0k` | Initial references and v1 archive. |
@@ -90,21 +90,21 @@ Never violate or re-add any of the following:
   - `ovGpWdvrkg` — `11b Check Your Email (Magic Link)` *(Same Twin Inset · Resend timer + Use different email)*
   - `Hgz-fB9HVe` — `12 Account Menu` *(Header avatar dropdown)*
   - `uLxThKS6kA` — `13 Connect Extension Modal` *(Option B Scoped Bearer Token)*
-- **Row 2 (`y=1420`) · Vault, States, Search & Filter (Graphite Dark)**
+- **Row 2 (`y=1420`) · Vault, States & Search (Graphite Dark)**
   - `Rgstjskh_2` — `01 Main Vault` *(1440×1220 · Prototype start frame)*
   - `8txv_I2qhD` — `01b Main Vault (Empty)`
   - `FXHl7BeaMg` — `01c Main Vault (Indexing)` *(historical Doop frame name: `01c Main Vault (AI Indexing)`)*
   - `HTcLyzF7j3` — `02 Search Dialog` *(`⌘K`)*
-  - `iw-62-Uw-a` — `07 Filter Popover` *(Pricing-only)*
+  - `iw-62-Uw-a` — `07 Filter Popover` *(deprecated / archived — Filter popover removed for v0.1)*
 - **Row 3 (`y=3000`) · Detail Sheet & Manage Flows (Graphite Dark)**
   - `tePNeEF9LD` — `03 Detail Sheet` *(480px floating right sheet · editable Note)*
   - `rfenq85J7z` — `03b Detail Sheet · Manage Menu` *(`Edit details`, `Change collection`, `Delete`)*
   - `0SsU8D0iDV` — `03c Detail Sheet · Edit Details` *(In-place edit · V2 Token Input + Typeahead Categories)*
   - `Kb0f0WSmjA` — `03d Detail Sheet · Change Collection` *(272px anchored picker · existing collections only)*
 - **Row 4 (`y=4260`) · Capture & Chrome Extension (Graphite Dark)**
-  - `YM9ABA_akv` — `06 Add URL Modal` *(V1 · 520px stacked · compact `Free | Paid` pricing · no `Stack` · 176px preview · 72px Note)*
+  - `YM9ABA_akv` — `06 Add URL Modal` *(V1 · 520px stacked · 176px preview · 72px Note; historical frame still shows `Free | Paid` pricing, removed in v0.1)*
   - `MvW4omr7Vd` — `04b Extension (Not Connected)` *(408×272)*
-  - `uGt3qN5q_v` — `04 Extension Popup` *(E1 · 408×728 · 360px card · `Free | Paid` pricing · Categories token input (existing only) · 88px Note)*
+  - `uGt3qN5q_v` — `04 Extension Popup` *(E1 · 408×728 · 360px card · Categories token input (existing only) · 88px Note; historical frame still shows `Free | Paid` pricing, removed in v0.1)*
   - `MFGq016m04` — `04c Extension (Saved ✓)` *(408×290)*
 - **Row 5 (`y=5520`) · Collections Shelf & Creation (Graphite Dark)**
   - `o-cB9f1Kcz` — `05 Collections Shelf` *(3-tile collage cards + dashed `+ New Collection` tile)*
@@ -116,7 +116,7 @@ Never violate or re-add any of the following:
   - `IM_otN5s52` — `09c Collection Detail · Rename Collection` *(440px · live slug update preview)*
   - `6UqfUrGeQZ` — `14 Public Collection View` *(`/u/kanes/saas-starter`)*
 - **Rows 7–9 (`y=8240–11080`) · Gallery Light Theme Mirror (10 Core Screens)**
-  - `_PWoFnhceD` (`01`), `T4xyAhAA8n` (`03`), `YGzOOFWy8K` (`02`), `Pg-qeNCFLL` (`07`), `Gr_bS-ODhn` (`06`), `jtNSgn15pz` (`04`), `qMJzUZa_QL` (`05`), `TGbjnNGflu` (`08`), `ouHijD-QPk` (`10`), `OeiwdTnfJ3` (`09`)
+  - `_PWoFnhceD` (`01`), `T4xyAhAA8n` (`03`), `YGzOOFWy8K` (`02`), `Gr_bS-ODhn` (`06`), `jtNSgn15pz` (`04`), `qMJzUZa_QL` (`05`), `TGbjnNGflu` (`08`), `ouHijD-QPk` (`10`), `OeiwdTnfJ3` (`09`). `Pg-qeNCFLL` (`07 Filter Popover`) is deprecated / archived.
 
 ### Key Permanent Doop Assets
 - **Locked Auth Sunlit Studio Photo:** `https://doop.design/a/TiGCoi_PEf.png`

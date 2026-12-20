@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  PRICING_TIER_LABELS,
-  type LibraryWithCollections,
-} from "@uideck/shared";
+import type { LibraryWithCollections } from "@uideck/shared";
 import Image from "next/image";
 import { ArrowUpRight } from "reicon-react";
 import { cn } from "@/shared/lib/cn";
@@ -88,11 +85,7 @@ export function LibraryCard({
           <span className="shrink-0 text-[14px] font-medium text-accent">
             Indexing…
           </span>
-        ) : (
-          <span className="shrink-0 text-[14px] text-ink-secondary">
-            {PRICING_TIER_LABELS[library.pricing]}
-          </span>
-        )}
+        ) : null}
       </div>
     </article>
   );

@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { PricingTier } from "@uideck/shared";
 import {
   Menu,
   MenuContent,
@@ -24,7 +23,6 @@ import {
 import { ConfirmDeleteDialog } from "@/shared/ui/confirm-delete-dialog";
 import { useDeckStore } from "@/features/vault/deck-store";
 import { LibraryCard } from "@/features/vault/library-card";
-import { PricingFilterPopover } from "@/features/vault/pricing-filter-popover";
 import { filterLibraries } from "@/features/vault/vault-filters";
 import { RenameCollectionModal } from "./rename-collection-modal";
 
@@ -44,9 +42,6 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
     deleteCollection,
   } = useDeckStore();
 
-  const [selectedPricing, setSelectedPricing] = React.useState<PricingTier[]>(
-    [],
-  );
   const [copied, setCopied] = React.useState(false);
   const [isRenameOpen, setIsRenameOpen] = React.useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
@@ -68,11 +63,6 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
         ? filterLibraries(libraries, { collectionId: collection.id })
         : [],
     [collection, libraries],
-  );
-
-  const filteredLibraries = React.useMemo(
-    () => filterLibraries(collectionLibraries, { pricing: selectedPricing }),
-    [collectionLibraries, selectedPricing],
   );
 
   async function handleCopyLink() {
@@ -151,13 +141,6 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
             </button>
           ) : null}
 
-          {collectionLibraries.length > 0 ? (
-            <PricingFilterPopover
-              selectedPricing={selectedPricing}
-              onSelectedPricingChange={setSelectedPricing}
-            />
-          ) : null}
-
           <Menu>
             <MenuTrigger
               aria-label="Collection actions"
@@ -214,22 +197,9 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
               Add
             </button>
           </div>
-        ) : filteredLibraries.length === 0 ? (
-          <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4">
-            <p className="text-[16px] font-medium text-ink-secondary">
-              No matching libraries
-            </p>
-            <button
-              type="button"
-              onClick={() => setSelectedPricing([])}
-              className="inline-flex h-10 cursor-pointer items-center justify-center rounded-control border border-hairline-strong bg-tint px-4 text-[14px] font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              Clear filters
-            </button>
-          </div>
         ) : (
           <div className="grid grid-cols-1 gap-9 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredLibraries.map((library, index) => (
+            {collectionLibraries.map((library, index) => (
               <LibraryCard
                 key={library.id}
                 library={library}

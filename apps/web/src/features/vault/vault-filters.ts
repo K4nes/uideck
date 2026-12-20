@@ -1,11 +1,9 @@
 import {
   DEFAULT_CATEGORY_TAGS,
-  PRICING_TIER_LABELS,
   VAULT_VISIBLE_CATEGORY_LIMIT,
   slugifyCollectionName,
   type Collection,
   type LibraryWithCollections,
-  type PricingTier,
 } from "@uideck/shared";
 
 export interface CategoryTabItem {
@@ -15,7 +13,6 @@ export interface CategoryTabItem {
 
 export interface LibraryFilterOptions {
   category?: string | null;
-  pricing?: readonly PricingTier[];
   collectionId?: string | null;
 }
 
@@ -101,18 +98,10 @@ export function filterLibraries(
     options.category && options.category !== "All"
       ? options.category.trim().toLowerCase()
       : null;
-  const pricingSet =
-    options.pricing && options.pricing.length > 0
-      ? new Set(options.pricing)
-      : null;
   const collectionFilter = options.collectionId ?? null;
 
   return libraries.filter((library) => {
     if (collectionFilter && !library.collectionIds.includes(collectionFilter)) {
-      return false;
-    }
-
-    if (pricingSet && !pricingSet.has(library.pricing)) {
       return false;
     }
 
@@ -134,14 +123,12 @@ function scoreLibraryForQuery(
 ): number {
   const name = library.name.toLowerCase();
   const domain = library.domain.toLowerCase();
-  const pricing = library.pricing.toLowerCase();
-  const pricingLabel = PRICING_TIER_LABELS[library.pricing].toLowerCase();
   const stack = library.stack.map((item) => item.toLowerCase());
   const categories = library.categories.map((item) => item.toLowerCase());
   const keywords = library.searchKeywords.map((item) => item.toLowerCase());
   const note = (library.personalNote ?? "").toLowerCase();
 
-  const nonPricingHaystack = [
+  const haystack = [
     name,
     domain,
     ...stack,
@@ -151,11 +138,7 @@ function scoreLibraryForQuery(
   ].join(" ");
 
   for (const token of tokens) {
-    const matchesPricing =
-      token === "free"
-        ? pricing === "free"
-        : pricing.includes(token) || pricingLabel.includes(token);
-    if (!matchesPricing && !nonPricingHaystack.includes(token)) {
+    if (!haystack.includes(token)) {
       return 0;
     }
   }
@@ -172,9 +155,6 @@ function scoreLibraryForQuery(
   if (domain.includes(normalizedQuery)) score += 40;
   if (categories.some((cat) => cat.includes(normalizedQuery))) score += 35;
   if (stack.some((item) => item.includes(normalizedQuery))) score += 30;
-  if (pricing === normalizedQuery || pricingLabel === normalizedQuery) {
-    score += 25;
-  }
   if (note.includes(normalizedQuery)) score += 15;
 
   for (const token of tokens) {
@@ -182,7 +162,6 @@ function scoreLibraryForQuery(
     if (keywords.some((kw) => kw.includes(token))) score += 10;
     if (categories.some((cat) => cat.includes(token))) score += 8;
     if (stack.some((item) => item.includes(token))) score += 6;
-    if (pricing === token || pricingLabel === token) score += 6;
     if (domain.includes(token)) score += 5;
     if (note.includes(token)) score += 3;
   }

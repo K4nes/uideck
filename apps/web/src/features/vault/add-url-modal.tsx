@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import {
   Select,
@@ -17,18 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import { Textarea } from "@ui-sdk/react/textarea";
-import {
-  PRICING_TIERS,
-  PRICING_TIER_LABELS,
-  extractDomainName,
-  normalizeLibraryUrl,
-  type PricingTier,
-} from "@uideck/shared";
+import { extractDomainName, normalizeLibraryUrl } from "@uideck/shared";
 import * as React from "react";
 import { Check, ChevronDown, Globe, X } from "reicon-react";
 import { CategoryTokenInput } from "./category-token-input";
@@ -73,7 +62,6 @@ function AddUrlForm() {
     closeAddUrlModal,
   } = useDeckStore();
   const [url, setUrl] = React.useState("");
-  const [pricing, setPricing] = React.useState<PricingTier>("free");
   const [categories, setCategories] = React.useState<string[]>([]);
   const [collectionId, setCollectionId] = React.useState(
     addUrlDefaultCollectionId ?? NONE_VALUE,
@@ -172,7 +160,6 @@ function AddUrlForm() {
     try {
       await addLibrary({
         url: targetUrl,
-        pricing,
         collectionId: collectionId === NONE_VALUE ? null : collectionId,
         categories,
         personalNote,
@@ -272,29 +259,6 @@ function AddUrlForm() {
           </div>
         )}
       </div>
-
-      <Field name="add-url-pricing" className="flex flex-col gap-1.5">
-        <FieldLabel className="text-[14px] font-normal text-ink-secondary">
-          Pricing
-        </FieldLabel>
-        <SegmentedControl
-          value={pricing}
-          onValueChange={(next) => {
-            if (next) setPricing(next as PricingTier);
-          }}
-          className="grid grid-cols-2 gap-1 p-1 rounded-input bg-tint border border-hairline"
-        >
-          {PRICING_TIERS.map((tier) => (
-            <SegmentedControlItem
-              key={tier}
-              value={tier}
-              className="h-9 rounded-control text-[14px] font-medium text-ink-secondary cursor-pointer data-checked:bg-canvas data-checked:border data-checked:border-hairline data-checked:text-accent data-checked:font-semibold"
-            >
-              {PRICING_TIER_LABELS[tier]}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </Field>
 
       <div className="flex flex-col gap-1.5">
         <label
