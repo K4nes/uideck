@@ -22,6 +22,7 @@ import {
 } from "reicon-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { hasSupabasePublicEnv } from "@/lib/supabase/env";
+import { BrandMark } from "@/shared/ui/brand-mark";
 import { useDeckStore } from "./deck-store";
 
 export function VaultTopbar() {
@@ -70,8 +71,9 @@ export function VaultTopbar() {
       <div className="flex items-center gap-8">
         <Link
           href="/"
-          className="text-[18px] font-bold tracking-[-0.025em] text-ink no-underline"
+          className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.025em] text-ink no-underline"
         >
+          <BrandMark />
           UIDeck
         </Link>
         <nav className="flex items-center gap-6">

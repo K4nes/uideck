@@ -13,6 +13,7 @@ import {
   X,
 } from "reicon-react";
 import { cn } from "@/shared/lib/cn";
+import { BrandMark } from "@/shared/ui/brand-mark";
 import { FooterWordmark } from "./footer-wordmark";
 
 const HERO_CATEGORIES = [
@@ -160,7 +161,8 @@ function ExtensionPopup({
           hideHeaderBelowLg && "hidden lg:flex",
         )}
       >
-        <span className="text-[18px] font-bold leading-[22px] tracking-[-0.02em] text-ink">
+        <span className="inline-flex items-center gap-2 text-[18px] font-bold leading-[22px] tracking-[-0.02em] text-ink">
+          <BrandMark className="size-[18px]" />
           UIDeck
         </span>
       </div>
@@ -635,10 +637,11 @@ export function LandingPage() {
           <Link
             href="/"
             className={cn(
-              "rounded-control text-[18px] font-bold tracking-[-0.02em] text-ink",
+              "inline-flex items-center gap-2 rounded-control text-[18px] font-bold tracking-[-0.02em] text-ink",
               focusRing,
             )}
           >
+            <BrandMark />
             UIDeck
           </Link>
           <div className="flex items-center gap-5">

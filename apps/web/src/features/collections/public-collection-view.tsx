@@ -2,6 +2,7 @@ import type { PublicCollectionView } from "@uideck/shared";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Layers } from "reicon-react";
+import { BrandMark } from "@/shared/ui/brand-mark";
 
 export interface PublicCollectionViewProps {
   shelf: PublicCollectionView;
@@ -16,8 +17,9 @@ export function PublicCollectionView({ shelf }: PublicCollectionViewProps) {
         <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-12">
           <Link
             href="/"
-            className="shrink-0 text-[18px] font-bold tracking-[-0.025em] text-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-control"
+            className="inline-flex shrink-0 items-center gap-2 text-[18px] font-bold tracking-[-0.025em] text-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-control"
           >
+            <BrandMark />
             UIDeck
           </Link>
 

@@ -14,6 +14,7 @@ import {
   Globe,
   Logout,
 } from "reicon-react";
+import { BrandMark } from "./brand-mark";
 import {
   ExtensionApiError,
   captureLibrary,
@@ -312,7 +313,8 @@ export default function App() {
   if (screen === "loading") {
     return (
       <div className="flex min-h-[220px] flex-col gap-4 bg-canvas p-5">
-        <span className="text-[18px] font-bold tracking-[-0.025em] text-ink">
+        <span className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.025em] text-ink">
+          <BrandMark />
           UIDeck
         </span>
         <div className="aspect-[16/10] w-full animate-pulse rounded-[12px] border border-hairline bg-tint" />
@@ -324,7 +326,8 @@ export default function App() {
     return (
       <div className="flex flex-col gap-5 bg-canvas p-5">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[18px] font-bold tracking-[-0.025em] text-ink">
+          <span className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.025em] text-ink">
+            <BrandMark />
             UIDeck
           </span>
           <span className="text-[13px] text-ink-secondary">Not connected</span>
@@ -380,7 +383,8 @@ export default function App() {
     return (
       <div className="flex flex-col gap-4 bg-canvas p-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[16px] font-bold tracking-[-0.025em] text-ink">
+          <span className="inline-flex items-center gap-2 text-[16px] font-bold tracking-[-0.025em] text-ink">
+            <BrandMark className="size-4" />
             UIDeck
           </span>
           <button
@@ -422,7 +426,8 @@ export default function App() {
     return (
       <div className="flex flex-col gap-3.5 bg-canvas p-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[16px] font-bold tracking-[-0.025em] text-ink">
+          <span className="inline-flex items-center gap-2 text-[16px] font-bold tracking-[-0.025em] text-ink">
+            <BrandMark className="size-4" />
             UIDeck
           </span>
           <button
@@ -511,7 +516,8 @@ export default function App() {
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-2.5 bg-canvas p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[16px] font-bold tracking-[-0.025em] text-ink">
+        <span className="inline-flex items-center gap-2 text-[16px] font-bold tracking-[-0.025em] text-ink">
+          <BrandMark className="size-4" />
           UIDeck
         </span>
         <button

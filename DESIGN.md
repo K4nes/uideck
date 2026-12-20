@@ -88,7 +88,8 @@ Use the `dark:` / `light:` variants only for genuinely theme-specific exceptions
 | Body defaults | `bg-canvas text-ink font-sans`, `antialiased`, `min-h-full flex flex-col` |
 | Selection | `selection:bg-accent/25 selection:text-ink` |
 | Numeric alignment | `.tabular-nums` utility (`font-variant-numeric: tabular-nums`) — use for timers, counts, and code-like values |
-| Display wordmark | SVG text, `fontWeight 700`, `fontSize 328`, `letterSpacing -14`, `fill="var(--tint)"` (`apps/web/src/features/landing/footer-wordmark.tsx`) |
+| Display wordmark | SVG text, `fontWeight 700`, `fontSize 328`, `letterSpacing -14`, `fill="var(--tint)"` (`apps/web/src/features/landing/footer-wordmark.tsx`) — display text only, never paired with the brand mark |
+| Brand mark | Bare `05 Bento Cut` Accent glyph, `viewBox 0 0 64 64`, accent cell `fill="var(--accent)"` + two right cells `fill="currentColor"` (`apps/web/src/shared/ui/brand-mark.tsx`). Sits `gap-2` beside the `UIDeck` wordmark in the landing, Vault, and public-collection headers. |
 
 Font sizes are set per surface with Tailwind arbitrary values (for example `text-[14px]` on button labels). Keep body copy near `14px` and let hierarchy come from weight and the two ink tones, not from extra sizes.
 
@@ -98,7 +99,7 @@ Font sizes are set per surface with Tailwind arbitrary values (for example `text
 
 - **Spacing grid:** `4px`. `--spacing: 4px` in `@theme inline` and `--ui-spacing: 4px` for ui-sdk. Every padding, gap, and size should be a multiple of 4.
 - **Card ratio:** `16:10` homepage screenshots everywhere a library is shown.
-- **Top bar:** `80px`, divider-free. `UIDeck` wordmark + `Vault` / `Collections` tabs left, centered single-tint search bar, `Add` button + compact account avatar right.
+- **Top bar:** `80px`, divider-free. `BrandMark` + `UIDeck` wordmark lockup + `Vault` / `Collections` tabs left, centered single-tint search bar, `Add` button + compact account avatar right.
 - **Max content width:** `1440px` (`max-w-[1440px]`), gutter `px-4 sm:px-8`.
 - **Scrollbars:** thin (`8px` webkit), thumb `--hairline-strong`, transparent track.
 

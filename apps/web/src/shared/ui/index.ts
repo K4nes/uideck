@@ -1,4 +1,5 @@
 export { Icon, type IconWrapperProps } from "./icon";
+export { BrandMark } from "./brand-mark";
 export { Button, buttonVariants, type ButtonProps } from "./button";
 export { Input } from "./input";
 export { Textarea } from "./textarea";
