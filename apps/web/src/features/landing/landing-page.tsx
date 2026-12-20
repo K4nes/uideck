@@ -61,9 +61,9 @@ const FEATURES = [
   },
   {
     value: "tagging",
-    title: "Categories & Search",
+    title: "Categories & Notes",
     description:
-      "Organize custom categories, add notes, and search every library by keyword in seconds.",
+      "Organize custom categories, filter your vault, and attach private notes to every library.",
   },
   {
     value: "collections",

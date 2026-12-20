@@ -4,7 +4,7 @@
 
 # UIDeck
 
-Turn scattered UI library bookmarks into a visual, searchable personal deck — captured in one click.
+Turn scattered UI library bookmarks into a visual, filterable personal deck — captured in one click.
 
 [Live App](https://uideck.itsandika.my.id) · [Extension Releases](https://github.com/K4nes/uideck-extension) · [DESIGN.md](./DESIGN.md) · [docs/](./docs/)
 
@@ -14,7 +14,7 @@ Turn scattered UI library bookmarks into a visual, searchable personal deck — 
 
 ## What is UIDeck?
 
-Developers discover UI component libraries constantly, then end up with dozens of indistinguishable text bookmarks. UIDeck replaces those bookmarks with a clean `16:10` visual grid of real homepage screenshots, captured in one click from a Chrome extension while you are already on the library's site. Every entry is keyword-indexed, categorised, and groupable into shareable public shelves, so you can find "that animated background library" weeks later by what it looked like and what it did.
+Developers discover UI component libraries constantly, then end up with dozens of indistinguishable text bookmarks. UIDeck replaces those bookmarks with a clean `16:10` visual grid of real homepage screenshots, captured in one click from a Chrome extension while you are already on the library's site. Every entry is categorised, annotated, and groupable into shareable public shelves, so you can find "that animated background library" weeks later by what it looked like and what it did.
 
 ## Features
 
@@ -23,7 +23,6 @@ Developers discover UI component libraries constantly, then end up with dozens o
 - **Manual categories** — create categories from the quiet `+` popover in the Vault category bar; capture and edit pick from existing categories only, so saving stays one step.
 - **Collections** — group libraries into collections with a Private / Public toggle and a live shareable URL preview.
 - **Shareable public shelves** — read-only `/u/:username/:slug` pages that never expose notes, emails, or internal metadata.
-- **`⌘K` / `Ctrl+K` instant search** — find libraries by capability ("animated background", "marquee", "free forms") with thumbnail, name, and domain results.
 - **Non-AI metadata crawl** — deterministic `cheerio` DOM heuristics index keywords and stack hints from public library pages. No LLM pipeline. Optional self-hosted screenshot service for URL captures.
 - **Graphite Dark & Gallery Light** — two complete themes with zero reload flash, restored before first paint.
 - **Google OAuth & passwordless Magic Link** — sign in with Google or an emailed magic link. No passwords.
@@ -35,7 +34,7 @@ Developers discover UI component libraries constantly, then end up with dozens o
 | Monorepo | pnpm workspace (`apps/*`, `packages/*`), `pnpm@12.23.0` |
 | Web | Next.js `16.5.2` (App Router, Turbopack, Cache Components), React `19.3.1`, TypeScript `^5` |
 | Styling | Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`), `tw-animate-css` `^1.5.0` |
-| UI primitives | `@ui-sdk/react` + `@ui-sdk/core` `0.1.0-beta.25`, `cmdk` `^1.1.1`, `radix-ui` `^1.9.0` |
+| UI primitives | `@ui-sdk/react` + `@ui-sdk/core` `0.1.0-beta.25`, `radix-ui` `^1.9.0` |
 | Icons | `reicon-react` `^1.2.7` |
 | Validation | Zod `^4.6.7` |
 | Data, Auth & Storage | Supabase (`@supabase/ssr` `^0.12.7`, `@supabase/supabase-js` `^2.120.1`), Resend SMTP for Magic Links |

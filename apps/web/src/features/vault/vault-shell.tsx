@@ -6,7 +6,6 @@ import { NewCollectionModal } from "@/features/collections/new-collection-modal"
 import { AddUrlModal } from "./add-url-modal";
 import { DeckStoreProvider } from "./deck-store";
 import { LibraryDetailSheet } from "./library-detail-sheet";
-import { SearchCommandDialog } from "./search-command-dialog";
 import { VaultTopbar } from "./vault-topbar";
 import type { VaultInitialData } from "./vault-server";
 
@@ -24,7 +23,6 @@ export function VaultShell({
         <main className="flex-1">{children}</main>
       </div>
       <LibraryDetailSheet />
-      <SearchCommandDialog />
       <AddUrlModal />
       <ConnectExtensionModal />
       <NewCollectionModal />

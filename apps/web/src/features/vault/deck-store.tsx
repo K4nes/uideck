@@ -62,9 +62,6 @@ export interface DeckStoreContextValue {
   openDetailSheet: (libraryId: string) => void;
   closeDetailSheet: () => void;
 
-  isSearchOpen: boolean;
-  setSearchOpen: (open: boolean) => void;
-
   isAddUrlOpen: boolean;
   addUrlDefaultCollectionId: string | null;
   openAddUrlModal: (defaultCollectionId?: string | null) => void;
@@ -287,7 +284,6 @@ export function DeckStoreProvider({
   const [activeLibraryId, setActiveLibraryId] = React.useState<string | null>(
     null,
   );
-  const [isSearchOpen, setSearchOpen] = React.useState(false);
   const [isAddUrlOpen, setIsAddUrlOpen] = React.useState(false);
   const [addUrlDefaultCollectionId, setAddUrlDefaultCollectionId] =
     React.useState<string | null>(null);
@@ -634,18 +630,6 @@ export function DeckStoreProvider({
     },
     [replaceCategoryRecords, replaceLibraries],
   );
-
-  React.useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setSearchOpen((prev) => !prev);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
 
   const clearNoteTimer = React.useCallback((libraryId: string) => {
     const timerId = noteTimersRef.current.get(libraryId);
@@ -1308,8 +1292,6 @@ export function DeckStoreProvider({
       activeLibrary,
       openDetailSheet,
       closeDetailSheet,
-      isSearchOpen,
-      setSearchOpen,
       isAddUrlOpen,
       addUrlDefaultCollectionId,
       openAddUrlModal,
@@ -1353,7 +1335,6 @@ export function DeckStoreProvider({
       activeLibrary,
       openDetailSheet,
       closeDetailSheet,
-      isSearchOpen,
       isAddUrlOpen,
       addUrlDefaultCollectionId,
       openAddUrlModal,

@@ -1,7 +1,7 @@
 import { expect } from 'e2e';
 import { test } from './fixtures';
 
-test.describe('theme and keyboard navigation', { session: 'user' }, () => {
+test.describe('theme and layout', { session: 'user' }, () => {
   test('applies stored light theme before DOMContentLoaded on reload', async ({
     agent,
     app,
@@ -59,54 +59,6 @@ test.describe('theme and keyboard navigation', { session: 'user' }, () => {
       currentTheme: 'light',
       htmlBg: 'rgb(255, 255, 255)',
     });
-  });
-
-  test('opens instant search with Ctrl+K and opens the matching library with Enter', async ({
-    app,
-    browser,
-    e2eData,
-    screen,
-  }) => {
-    const stamp = Date.now();
-    const keyword = `kbd-enter-${stamp}`;
-    const libName = `E2E Kbd Lib ${stamp}`;
-
-    await e2eData.seedLibrary({
-      name: libName,
-      url: `https://example.com/kbd-${stamp}`,
-      domain: 'example.com',
-      searchKeywords: [keyword],
-    });
-
-    await app.open('/vault');
-    await screen.getByRole('heading', libName).waitFor();
-
-    await browser.keyboard.press('Control+k');
-    const searchInput = screen.getByPlaceholder('Search libraries, components, notes…');
-    await searchInput.waitFor();
-    await searchInput.fill(keyword);
-    await screen.getByRole('dialog').getByText(libName).waitFor();
-    await browser.keyboard.press('Enter');
-
-    await expect(
-      screen.getByRole('dialog').getByRole('heading', libName),
-    ).toBeVisible();
-  });
-
-  test('closes instant search dialog with Escape', async ({
-    app,
-    browser,
-    screen,
-  }) => {
-    await app.open('/vault');
-    await screen.getByRole('button', 'Add').waitFor();
-
-    await browser.keyboard.press('Control+k');
-    const dialog = screen.getByRole('dialog');
-    await dialog.waitFor();
-    await browser.keyboard.press('Escape');
-
-    await expect(dialog).toHaveCount(0);
   });
 
   test('renders vault cleanly at tablet width without horizontal overflow', async ({

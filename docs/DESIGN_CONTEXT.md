@@ -9,7 +9,7 @@
 | Area | Locked Decision | Notes / Rationale |
 |---|---|---|
 | **Repo Layout** | **pnpm Monorepo** (`apps/web`, `apps/extension`, `packages/shared`) | Share Zod schemas, query contracts, and TypeScript types between Web App and Chrome Extension. |
-| **Web App & Routes** | **Next.js (App Router)** + TypeScript + **Tailwind CSS v4** + **`@ui-sdk/react` + `@ui-sdk/core`** + **cmdk** + **radix-ui** | `/` landing page → `/login` unified auth → `/vault` signed-in app → `/u/:username/:slug` read-only public shelf. Headless UI primitives come from `@ui-sdk/react` / `@ui-sdk/core` (browser top-layer dialogs, sheets, popovers, menus, tabs, combobox, toasts), `cmdk` powers `⌘K` search, and `radix-ui` covers the remaining primitives. |
+| **Web App & Routes** | **Next.js (App Router)** + TypeScript + **Tailwind CSS v4** + **`@ui-sdk/react` + `@ui-sdk/core`** + **radix-ui** | `/` landing page → `/login` unified auth → `/vault` signed-in app → `/u/:username/:slug` read-only public shelf. Headless UI primitives come from `@ui-sdk/react` / `@ui-sdk/core` (browser top-layer dialogs, sheets, popovers, menus, tabs, combobox, toasts), and `radix-ui` covers the remaining primitives. |
 | **Chrome Extension** | **WXT** (Manifest V3 + React + Tailwind) | Uses local `chrome.tabs.captureVisibleTab` for free, instant, JS/WebGL-accurate captures. |
 | **Web Screenshots** | **Managed Screenshot API** (`Microlink` / `ScreenshotOne` / `Cloudflare Browser Rendering`) | Used for Web App `06 Add URL Modal` and `03c Refresh snapshot` without serverless Chromium bloat. |
 | **Auth (Web App)** | **Supabase Auth: Google OAuth + Passwordless Email Magic Link ONLY** | **No GitHub OAuth, no password form.** Configure free **Resend custom SMTP** in Supabase Auth to avoid Supabase’s ~2 emails/hr default SMTP cap. |
@@ -90,11 +90,11 @@ Never violate or re-add any of the following:
   - `ovGpWdvrkg` — `11b Check Your Email (Magic Link)` *(Same Twin Inset · Resend timer + Use different email)*
   - `Hgz-fB9HVe` — `12 Account Menu` *(Header avatar dropdown)*
   - `uLxThKS6kA` — `13 Connect Extension Modal` *(Option B Scoped Bearer Token)*
-- **Row 2 (`y=1420`) · Vault, States & Search (Graphite Dark)**
+- **Row 2 (`y=1420`) · Vault & States (Graphite Dark)**
   - `Rgstjskh_2` — `01 Main Vault` *(1440×1220 · Prototype start frame)*
   - `8txv_I2qhD` — `01b Main Vault (Empty)`
   - `FXHl7BeaMg` — `01c Main Vault (Indexing)` *(historical Doop frame name: `01c Main Vault (AI Indexing)`)*
-  - `HTcLyzF7j3` — `02 Search Dialog` *(`⌘K`)*
+  - `HTcLyzF7j3` — `02 Search Dialog` *(`⌘K`)* — removed for v0.1 (no instant search, no `cmdk`)
   - `iw-62-Uw-a` — `07 Filter Popover` *(deprecated / archived — Filter popover removed for v0.1)*
 - **Row 3 (`y=3000`) · Detail Sheet & Manage Flows (Graphite Dark)**
   - `tePNeEF9LD` — `03 Detail Sheet` *(480px floating right sheet · editable Note)*
@@ -133,7 +133,7 @@ Never violate or re-add any of the following:
 
 ### Landing `/` → Auth `/login` Continuity Rules
 1. **Keep Landing Tight:** 4–5 quiet sections max—zero fluff, zero logo walls, zero pricing walls, zero nested boxes or subtitles.
-2. **Real Product Proof:** Show actual **UIDeck UI v2** screens (Vault grid, `⌘K` Search, `04 Extension Popup`, `05 Collections Shelf`) framed purely with `1px` hairlines.
+2. **Real Product Proof:** Show actual **UIDeck UI v2** screens (Vault grid, `04 Extension Popup`, `05 Collections Shelf`) framed purely with `1px` hairlines.
 3. **Visual Bridge to `/login`:** Share the exact `20px`-rounded twin-inset geometry and unobstructed sunlit studio photo (`https://doop.design/a/TiGCoi_PEf.png`) + consistent `80px` divider-free header (`UIDeck` wordmark + `Sign in` / `Start your deck`, mapping cleanly to `← Home` on `/login`).
 4. **Typed Email Handoff:** Optional inline email CTA routes `/login?email=<encoded>` (Zod-validated in `packages/shared`, prefills email without auto-submitting, then strips `email` from the URL after hydration).
 5. **Single `/login` State Machine:** Transition in-place (`credentials` → `check-email`) with the right sunlit photo fixed (`~180–240ms` opacity/translate, respecting `prefers-reduced-motion`).

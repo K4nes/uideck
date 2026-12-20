@@ -99,7 +99,7 @@ Font sizes are set per surface with Tailwind arbitrary values (for example `text
 
 - **Spacing grid:** `4px`. `--spacing: 4px` in `@theme inline` and `--ui-spacing: 4px` for ui-sdk. Every padding, gap, and size should be a multiple of 4.
 - **Card ratio:** `16:10` homepage screenshots everywhere a library is shown.
-- **Top bar:** `80px`, divider-free. `BrandMark` + `UIDeck` wordmark lockup + `Vault` / `Collections` tabs left, centered single-tint search bar, `Add` button + compact account avatar right.
+- **Top bar:** `80px`, divider-free. `BrandMark` + `UIDeck` wordmark lockup + `Vault` / `Collections` tabs left, `Add` button + compact account avatar right.
 - **Max content width:** `1440px` (`max-w-[1440px]`), gutter `px-4 sm:px-8`.
 - **Scrollbars:** thin (`8px` webkit), thumb `--hairline-strong`, transparent track.
 
@@ -128,12 +128,11 @@ Font sizes are set per surface with Tailwind arbitrary values (for example `text
 | Layer | Package | Notes |
 |---|---|---|
 | UI primitives | `@ui-sdk/react` + `@ui-sdk/core` `0.1.0-beta.25` | React 19 native headless primitives: dialogs, sheets, popovers, menus, tabs, toggles, combobox/typeahead, toasts. Browser top-layer, no portals/providers. |
-| Command search | `cmdk` `^1.1.1` | Backs the `⌘K` instant search dialog. |
 | Icons | `reicon-react` `^1.2.7` | Wrapped by `apps/web/src/shared/ui/icon.tsx`; renders an `18px` glyph with native `1.5px` stroke in a `24×24` frame. |
 | Styling helpers | `tailwind-merge` `^3.7.3`, `clsx` `^2.1.1`, `class-variance-authority` `^0.7.1` | Combined through `apps/web/src/shared/lib/cn.ts`. |
 | Animation utility | `tw-animate-css` `^1.5.0` | Imported after the ui-sdk layers. |
 
-Local wrappers live in `apps/web/src/shared/ui/`: `button`, `command`, `confirm-delete-dialog`, `dialog`, `dropdown-menu`, `icon`, `input`, `popover`, `sheet`, `textarea`.
+Local wrappers live in `apps/web/src/shared/ui/`: `button`, `confirm-delete-dialog`, `dialog`, `dropdown-menu`, `icon`, `input`, `popover`, `sheet`, `textarea`.
 
 **Known upstream workaround:** `globals.css` overrides ui-sdk's `transition: filter 0s linear 0.3s` shorthand with `transition-delay: 0s` on `button[data-slot]`, `[data-slot][role="menuitem"]`, and `[data-slot][role="option"]` so Tailwind `transition-colors` hovers do not lag by 300ms. Remove that block once the upstream issue is fixed.
 
@@ -145,14 +144,13 @@ Before building or changing a primitive, follow the `ui-sdk` skill and read `app
 
 | Surface | Route / Location | Notes |
 |---|---|---|
-| **Landing** | `/` (`apps/web/src/app/page.tsx`, `apps/web/src/features/landing/`) | Graphite Dark. Quiet `Sign in`-only `80px` header, two-tone display hero, real V2 Vault + Extension Popup proof framed with hairlines, 4-feature vertical rail (`1-Click Homepage Capture`, `Categories & Search`, `Visual Collections`, `Shareable Public Shelves`), two-tone closing CTA (`Stop losing UI libraries / in browser bookmarks.`), flush-bottom `UIDeck` wordmark. |
+| **Landing** | `/` (`apps/web/src/app/page.tsx`, `apps/web/src/features/landing/`) | Graphite Dark. Quiet `Sign in`-only `80px` header, two-tone display hero, real V2 Vault + Extension Popup proof framed with hairlines, 4-feature vertical rail (`1-Click Homepage Capture`, `Categories & Notes`, `Visual Collections`, `Shareable Public Shelves`), two-tone closing CTA (`Stop losing UI libraries / in browser bookmarks.`), flush-bottom `UIDeck` wordmark. |
 | **Vault** | `/vault` | `16:10` card grid, category bar with the quiet `+` New Category popover, `Empty` and `Indexing` states. Card = screenshot + `1px` hairline + text-only name; `Open ↗` pill appears on hover only. `Indexing…` sits on the right only while pending. |
 | **Detail Sheet** | Inside `/vault` (`480px` floating right sheet) | Editable note, manage menu (`Edit details`, `Change collection`, `Delete`), in-place `Edit details` with token-input + typeahead categories (existing categories only), `272px` anchored `Change collection` popover (existing collections only, no `+ New collection`). |
 | **Collections** | `/vault/collections`, `/vault/collections/[slug]` | 3-tile collage cards (`1.45fr 1fr` with stacked right previews), `+ New Collection` dashed tile, `440px` New/Rename modals with `Private \| Public` toggle and live `/u/<username>/<slug>` preview, `360px` destructive confirms. |
 | **Public Shelf** | `/u/[username]/[slug]` | Read-only. Renders only `is_public = true` collections through the `get_public_collection` SECURITY DEFINER RPC; never exposes `personal_note`, email, or `enrichment_meta`. |
 | **Login** | `/login` (`apps/web/src/features/auth/login-split-screen.tsx`) | Twin-inset `50/50` layout: auth panel left (`bg-canvas` on `bg-surface`, `dark:bg-[#0C0C0E]`), unobstructed sunlit studio photograph right. Single state machine: `credentials` → `check-email`. Google OAuth + Email Magic Link only. |
 | **Connect Extension** | Account menu → Connect Extension | Option B scoped bearer token. Pings the extension with `UIDECK_PING` over `externally_connectable` for one-click connect, or falls back to a copy-paste personal token. Revoking hard-deletes the token row. |
-| **Command Search** | `⌘K` / `Ctrl+K` anywhere in `/vault` | `cmdk` dialog returning thumbnail + name + domain matches. `⌘↵` / `Ctrl+↵` opens the highlighted result. |
 
 ---
 

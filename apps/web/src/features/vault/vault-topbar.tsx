@@ -14,12 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
-import {
-  ChevronRight,
-  Logout,
-  Plug,
-  Search,
-} from "reicon-react";
+import { ChevronRight, Logout, Plug } from "reicon-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { hasSupabasePublicEnv } from "@/lib/supabase/env";
 import { BrandMark } from "@/shared/ui/brand-mark";
@@ -32,7 +27,6 @@ export function VaultTopbar() {
     profile,
     theme,
     setTheme,
-    setSearchOpen,
     openAddUrlModal,
     setConnectExtensionOpen,
   } = useDeckStore();
@@ -101,15 +95,6 @@ export function VaultTopbar() {
           </Link>
         </nav>
       </div>
-
-      <button
-        type="button"
-        onClick={() => setSearchOpen(true)}
-        className="w-[220px] sm:w-[320px] lg:w-[360px] h-10 px-4 rounded-input bg-tint border border-hairline flex items-center gap-2 text-[14px] text-ink-secondary hover:border-hairline-strong transition-colors cursor-pointer"
-      >
-        <Search size={18} aria-hidden="true" className="shrink-0" />
-        <span>Search</span>
-      </button>
 
       <div className="flex items-center gap-3">
         <button

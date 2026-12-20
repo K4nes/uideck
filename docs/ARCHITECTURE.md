@@ -22,7 +22,7 @@
 | Web framework | Next.js `16.5.2` (App Router, Turbopack) | `cacheComponents: true`, `partialPrefetching: true`; async `params`, `searchParams`, `cookies()`, `headers()`; `proxy.ts` replaces `middleware.ts` |
 | UI runtime | React `19.3.1` | Server Components by default, Client Components only for interactivity |
 | Styling | Tailwind CSS `v4.3.3` (`@tailwindcss/turbopack`) | CSS-first V2 tokens in `src/app/globals.css`: `@ui-sdk/core/layer.css` → `tailwindcss` → `@ui-sdk/core/web.css` `layer(components)` |
-| UI primitives | `@ui-sdk/react` + `@ui-sdk/core` (`0.1.0-beta.25`) + `cmdk` `1.1.1` | React 19 native headless primitives (browser top-layer dialogs, drawers/sheets, popovers, menus, tabs, combobox, toasts; zero portals/providers). Read `apps/web/node_modules/@ui-sdk/react/docs/llms.txt` and follow `.agents/skills/ui-sdk` + `modern-web-guidance`. |
+| UI primitives | `@ui-sdk/react` + `@ui-sdk/core` (`0.1.0-beta.25`) | React 19 native headless primitives (browser top-layer dialogs, drawers/sheets, popovers, menus, tabs, combobox, toasts; zero portals/providers). Read `apps/web/node_modules/@ui-sdk/react/docs/llms.txt` and follow `.agents/skills/ui-sdk` + `modern-web-guidance`. |
 | Icons | `reicon-react` `1.2.7` | React 19 compatible; `<Icon>` wrapper renders `18px` glyph with native `1.5px` stroke inside a `24×24` frame |
 | Validation | Zod `v4` (`4.6.7`) | Top-level `z.url()`, `z.email()`, `z.uuid()`; read `error.issues` |
 | Database, Auth & Storage | Supabase (`@supabase/ssr`) + Resend SMTP | Postgres + RLS + `screenshots` Storage bucket; Google OAuth + Email Magic Link ONLY |
@@ -84,7 +84,7 @@ uideck/
 │   │       ├── features/           # Flat Feature-First modules
 │   │       │   ├── auth/           # Split login UI, magic-link flow, session helpers
 │   │       │   ├── landing/        # Landing page components
-│   │       │   ├── vault/          # Grid, cards, category tabs + `+` New Category popover, Detail Sheet, Add URL, ⌘K Search, DB queries
+│   │       │   ├── vault/          # Grid, cards, category tabs + `+` New Category popover, Detail Sheet, Add URL, DB queries
 │   │       │   ├── collections/    # 3-tile shelf, New/Rename modals, Change Collection popover, public shelf loader, DB queries
 │   │       │   ├── capture/        # Extension token SHA-256 mint/verify/revoke, Connect modal, /api/capture logic
 │   │       │   └── enrichment/     # Lightweight cheerio DOM heuristics & keyword indexing (no LLM)
@@ -93,7 +93,7 @@ uideck/
 │   │           ├── lib/cn.ts
 │   │           ├── lib/public-url.ts
 │   │           ├── theme/tokens.ts
-│   │           └── ui/             # V2-styled ui-sdk / cmdk / reicon-react primitives
+│   │           └── ui/             # V2-styled ui-sdk / reicon-react primitives
 │   └── extension/                  # WXT Chrome Extension (MV3 + React + Tailwind)
 │       ├── README.md
 │       ├── wxt.config.ts           # Pinned public manifest.key → unpacked extension ID
@@ -145,7 +145,7 @@ uideck/
 | **10 · WXT Chrome Extension** | `apps/extension/` (imports `@uideck/shared`) |
 | **11 · `POST /api/capture` + Queue** | `apps/web/src/app/api/capture/`, `apps/web/src/app/api/extension/collections/`, `apps/web/src/features/capture/` |
 | **12 · Metadata & Keyword Crawl** | `apps/web/src/features/enrichment/` |
-| **13 · `⌘K` Instant Search Dialog** | `apps/web/src/features/vault/` |
+| **13 · Instant Search Dialog** — removed for v0.1 (no `⌘K` shortcut, no `cmdk`) | — |
 | **14 · Collections Shelf & Modals** | `apps/web/src/features/collections/`, `apps/web/src/app/vault/collections/`, `apps/web/src/app/api/collections/` |
 | **15 · `/` Landing Page** | `apps/web/src/app/page.tsx` + landing components |
 | **16–17 · Deploy, Seed & Demo** | Vercel prod env, `apps/extension` zip, QA & 60s demo |
