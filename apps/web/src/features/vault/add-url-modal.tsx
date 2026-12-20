@@ -39,6 +39,19 @@ function resolveUrlInput(raw: string): string | null {
   }
 }
 
+function isPreviewableDomain(domain: string | null): boolean {
+  if (!domain) return false;
+  return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i.test(
+    domain,
+  );
+}
+
+type PreviewState =
+  | { status: "idle" }
+  | { status: "loading"; url: string }
+  | { status: "ready"; url: string; previewUrl: string }
+  | { status: "error"; url: string };
+
 function AddUrlForm() {
   const {
     libraries,
@@ -56,14 +69,74 @@ function AddUrlForm() {
   const [personalNote, setPersonalNote] = React.useState("");
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [previewState, setPreviewState] = React.useState<PreviewState>({
+    status: "idle",
+  });
 
   const isCollectionContext = addUrlDefaultCollectionId !== null;
   const resolvedUrl = resolveUrlInput(url);
   const previewDomain = resolvedUrl ? extractDomainName(resolvedUrl) : null;
+  const canPreview = resolvedUrl !== null && isPreviewableDomain(previewDomain);
   const categorySuggestions = React.useMemo(
     () => collectCategorySuggestions(libraries, customCategories),
     [libraries, customCategories],
   );
+
+  React.useEffect(() => {
+    if (!canPreview || !resolvedUrl) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const targetUrl = resolvedUrl;
+    const timer = window.setTimeout(() => {
+      setPreviewState({ status: "loading", url: targetUrl });
+      void fetch("/api/libraries/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: targetUrl }),
+        signal: controller.signal,
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error("Preview unavailable");
+          }
+          const data = (await response.json()) as {
+            previewUrl?: string | null;
+          };
+          if (controller.signal.aborted) return;
+          if (data.previewUrl) {
+            setPreviewState({
+              status: "ready",
+              url: targetUrl,
+              previewUrl: data.previewUrl,
+            });
+          } else {
+            setPreviewState({ status: "error", url: targetUrl });
+          }
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setPreviewState({ status: "error", url: targetUrl });
+        });
+    }, 700);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [canPreview, resolvedUrl]);
+
+  const activePreviewUrl =
+    canPreview &&
+    previewState.status === "ready" &&
+    previewState.url === resolvedUrl
+      ? previewState.previewUrl
+      : null;
+  const isFetchingPreview =
+    canPreview &&
+    previewState.status === "loading" &&
+    previewState.url === resolvedUrl;
 
   const collectionItems = [
     { value: NONE_VALUE, label: "None" },
@@ -140,12 +213,28 @@ function AddUrlForm() {
           previewDomain ? "bg-surface" : "bg-tint"
         }`}
       >
-        {previewDomain ? (
+        {activePreviewUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={activePreviewUrl}
+            alt={`${previewDomain ?? "Website"} preview`}
+            className="w-full h-full object-cover object-top"
+            onError={() => {
+              if (resolvedUrl) {
+                setPreviewState({ status: "error", url: resolvedUrl });
+              }
+            }}
+          />
+        ) : previewDomain ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-4">
             <Globe
               size={28}
               aria-hidden="true"
-              className="text-ink-secondary opacity-60"
+              className={`text-ink-secondary opacity-60 ${
+                isFetchingPreview || isSubmitting
+                  ? "animate-pulse motion-reduce:animate-none"
+                  : ""
+              }`}
             />
             <span className="max-w-full truncate text-[14px] font-medium text-ink-secondary">
               {previewDomain}
@@ -153,6 +242,10 @@ function AddUrlForm() {
             {isSubmitting ? (
               <span className="text-[13px] text-ink-secondary opacity-80">
                 Capturing preview…
+              </span>
+            ) : isFetchingPreview ? (
+              <span className="text-[13px] text-ink-secondary opacity-80">
+                Fetching preview…
               </span>
             ) : null}
           </div>

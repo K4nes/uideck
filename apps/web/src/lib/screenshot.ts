@@ -74,6 +74,98 @@ function readNestedScreenshotUrl(payload: unknown): unknown {
   );
 }
 
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (
+    lower === "localhost" ||
+    lower === "0.0.0.0" ||
+    lower === "::1" ||
+    lower.endsWith(".local") ||
+    lower.endsWith(".internal")
+  ) {
+    return true;
+  }
+  if (/^127\./.test(lower)) return true;
+  if (/^10\./.test(lower)) return true;
+  if (/^192\.168\./.test(lower)) return true;
+  if (/^169\.254\./.test(lower)) return true;
+  const match172 = /^172\.(\d+)\./.exec(lower);
+  if (match172) {
+    const second = Number(match172[1]);
+    if (second >= 16 && second <= 31) return true;
+  }
+  return false;
+}
+
+export function isPublicHttpUrl(value: unknown): value is string {
+  if (!isHttpUrl(value)) return false;
+  try {
+    const parsed = new URL(value);
+    if (!parsed.hostname.includes(".")) return false;
+    return !isPrivateOrLocalHostname(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export async function captureWebsiteScreenshotPreviewUrl(
+  targetUrl: string,
+): Promise<string | null> {
+  try {
+    if (!isPublicHttpUrl(targetUrl)) return null;
+
+    const apiUrl = process.env.SCREENSHOT_API_URL?.trim();
+    if (apiUrl) {
+      const apiKey = process.env.SCREENSHOT_API_KEY?.trim();
+      let requestUrl: string;
+      if (apiUrl.includes("{url}")) {
+        requestUrl = apiUrl.replace("{url}", encodeURIComponent(targetUrl));
+      } else {
+        const parsed = new URL(apiUrl);
+        parsed.searchParams.set("url", targetUrl);
+        requestUrl = parsed.toString();
+      }
+
+      const headers: Record<string, string> = {};
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+      const res = await fetch(requestUrl, {
+        headers,
+        signal: AbortSignal.timeout(CAPTURE_TIMEOUT_MS),
+      });
+      if (!res.ok) return null;
+
+      const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+      if (contentType.startsWith("image/")) {
+        const captured = await readImageResponse(res);
+        if (!captured) return null;
+        return `data:${captured.contentType};base64,${Buffer.from(captured.buffer).toString("base64")}`;
+      }
+      if (contentType.includes("application/json")) {
+        const json: unknown = await res.json();
+        const candidate = readNestedScreenshotUrl(json);
+        return isHttpUrl(candidate) ? candidate : null;
+      }
+      return null;
+    }
+
+    const microlinkUrl = `https://api.microlink.io/?url=${encodeURIComponent(targetUrl)}&screenshot=true&meta=false&viewport.width=1440&viewport.height=900&viewport.deviceScaleFactor=1`;
+    const res = await fetch(microlinkUrl, {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(CAPTURE_TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+
+    const payload: unknown = await res.json();
+    if (typeof payload !== "object" || payload === null) return null;
+    const candidate = (payload as { data?: { screenshot?: { url?: unknown } } })
+      .data?.screenshot?.url;
+    return isHttpUrl(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function captureWebsiteScreenshot(
   targetUrl: string,
 ): Promise<CapturedScreenshot | null> {
