@@ -7,7 +7,7 @@ import {
 } from "./supabase/mappers";
 
 const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
-const CAPTURE_TIMEOUT_MS = 12_000;
+const CAPTURE_TIMEOUT_MS = 20_000;
 const SCREENSHOT_EXTENSIONS: readonly ScreenshotExtension[] = [
   "png",
   "jpg",
