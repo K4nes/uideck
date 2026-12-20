@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#e11d48"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">U</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#141416"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
+  <g transform="translate(32 32) scale(0.791667) translate(-32 -32)">
+  <path fill-rule="evenodd" fill="#F2F2F3" d="M 35.5 8 H 45 A 11 11 0 0 1 56 19 V 19.1 A 3.5 3.5 0 0 1 52.5 22.6 H 35.5 A 3.5 3.5 0 0 1 32 19.1 V 11.5 A 3.5 3.5 0 0 1 35.5 8 Z"/>
+  <path fill-rule="evenodd" fill="#F2F2F3" d="M 35.5 28.1 H 52.5 A 3.5 3.5 0 0 1 56 31.6 V 45 A 11 11 0 0 1 45 56 H 35.5 A 3.5 3.5 0 0 1 32 52.5 V 31.6 A 3.5 3.5 0 0 1 35.5 28.1 Z"/>
+  <path fill-rule="evenodd" fill="#2997FF" d="M 19 8 H 23 A 3.5 3.5 0 0 1 26.5 11.5 V 52.5 A 3.5 3.5 0 0 1 23 56 H 19 A 11 11 0 0 1 8 45 V 19 A 11 11 0 0 1 19 8 Z"/>
+  </g>
 </svg>
