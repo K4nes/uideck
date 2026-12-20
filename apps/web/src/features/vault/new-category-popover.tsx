@@ -204,7 +204,7 @@ export function NewCategoryPopover({
           side="bottom"
           align="start"
           sideOffset={8}
-          className="w-[288px] max-w-none rounded-card bg-surface border border-hairline-strong p-3 flex flex-col gap-3 shadow-[0_16px_40px_rgba(0,0,0,0.48)] transition-[opacity,scale] duration-150 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 motion-reduce:transition-none"
+          className="w-[288px] max-w-none rounded-card bg-surface border border-hairline-strong p-3 flex flex-col gap-3 shadow-none transition-[opacity,scale] duration-150 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 motion-reduce:transition-none"
         >
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">

@@ -218,7 +218,7 @@ export function CategoryTokenInput({
           initialFocus="none"
           finalFocus="none"
           aria-label="Available categories"
-          className="w-(--anchor-width) max-w-none max-h-[min(220px,var(--available-height))] overflow-y-auto overscroll-contain rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-0.5 shadow-[0_16px_40px_rgba(0,0,0,0.48)]"
+          className="w-(--anchor-width) max-w-none max-h-[min(220px,var(--available-height))] overflow-y-auto overscroll-contain rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-0.5 shadow-none"
         >
           {matchingSuggestions.length === 0 ? (
             <div className="h-9 px-2.5 flex items-center text-[13px] text-ink-secondary">

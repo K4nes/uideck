@@ -64,7 +64,7 @@ export default function LoginPage({
 }) {
   return (
     <Suspense
-      fallback={<div className="min-h-dvh w-full bg-[#0C0C0E]" aria-busy="true" />}
+      fallback={<div className="min-h-dvh w-full bg-surface dark:bg-[#0C0C0E]" aria-busy="true" />}
     >
       <LoginGate searchParams={searchParams} />
     </Suspense>

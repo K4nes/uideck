@@ -49,7 +49,7 @@ function MailCheckIcon() {
       height="22"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#2997FF"
+      stroke="var(--accent)"
       strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -111,7 +111,7 @@ function MailGlyph() {
       height="16"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#6E6E73"
+      stroke="var(--ink-secondary)"
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -233,7 +233,7 @@ export function LoginSplitScreen({
   }
 
   return (
-    <main className="min-h-dvh w-full bg-[#0C0C0E] p-4 flex gap-4">
+    <main className="min-h-dvh w-full bg-surface dark:bg-[#0C0C0E] p-4 flex gap-4">
       <section className="flex-1 min-h-[calc(100dvh-32px)] bg-canvas border border-hairline rounded-panel flex flex-col justify-between px-6 py-7 sm:px-9">
         <div className="flex items-center justify-between">
           {step === "credentials" ? (
@@ -262,7 +262,7 @@ export function LoginSplitScreen({
         >
           {step === "credentials" ? (
             <>
-              <div className="w-11 h-11 rounded-[12px] bg-surface border border-white/12 flex items-center justify-center mb-6 text-ink">
+              <div className="w-11 h-11 rounded-[12px] bg-surface border border-hairline-strong flex items-center justify-center mb-6 text-ink">
                 <DeckEmblem />
               </div>
 
@@ -277,7 +277,7 @@ export function LoginSplitScreen({
                 <Button
                   onClick={handleGoogleSignIn}
                   pendingAnnouncement="Redirecting to Google"
-                  className="h-11 w-full px-4 rounded-[10px] bg-surface border border-white/12 text-ink flex items-center justify-center gap-2.5 text-[14px] font-medium transition-colors hover:bg-tint hover:border-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-pending:opacity-70 cursor-pointer"
+                  className="h-11 w-full px-4 rounded-[10px] bg-surface border border-hairline-strong text-ink flex items-center justify-center gap-2.5 text-[14px] font-medium transition-colors hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-pending:opacity-70 cursor-pointer"
                 >
                   <GoogleGlyph />
                   <span>Continue with Google</span>
@@ -303,7 +303,7 @@ export function LoginSplitScreen({
                   className="w-full flex flex-col gap-1.5"
                 >
                   <FieldLabel className="sr-only">Email address</FieldLabel>
-                  <InputGroup className="h-11 w-full px-3.5 rounded-[10px] bg-[#1A1A1D] border border-white/10 flex items-center gap-2.5 transition-colors focus-within:border-white/25 data-invalid:border-destructive">
+                  <InputGroup className="h-11 w-full px-3.5 rounded-[10px] bg-tint border border-hairline flex items-center gap-2.5 transition-colors focus-within:border-hairline-strong data-invalid:border-destructive">
                     <MailGlyph />
                     <Input
                       ref={emailInputRef}
@@ -343,7 +343,7 @@ export function LoginSplitScreen({
                   type="submit"
                   disabled={isSendingLink}
                   focusableWhenDisabled
-                  className="h-11 w-full px-4 rounded-[10px] bg-tint border border-white/10 text-ink flex items-center justify-center gap-2 text-[14px] font-medium transition-colors hover:bg-[#2A2A2F] hover:border-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-disabled:opacity-60 cursor-pointer"
+                  className="h-11 w-full px-4 rounded-[10px] bg-tint border border-hairline text-ink flex items-center justify-center gap-2 text-[14px] font-medium transition-colors hover:bg-surface hover:border-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-disabled:opacity-60 cursor-pointer"
                 >
                   <span>{isSendingLink ? "Sending link…" : "Send magic link"}</span>
                 </Button>
@@ -351,7 +351,7 @@ export function LoginSplitScreen({
             </>
           ) : (
             <>
-              <div className="w-12 h-12 rounded-[14px] bg-surface border border-white/12 flex items-center justify-center mb-6">
+              <div className="w-12 h-12 rounded-[14px] bg-surface border border-hairline-strong flex items-center justify-center mb-6">
                 <MailCheckIcon />
               </div>
 
@@ -401,7 +401,7 @@ export function LoginSplitScreen({
           )}
         </div>
 
-        <p className="text-center text-[12px] text-[#6E6E73] leading-[1.5]">
+        <p className="text-center text-[12px] text-ink-secondary leading-[1.5]">
           {step === "credentials" ? (
             <>
               By continuing, you agree to UIDeck’s{" "}
@@ -428,7 +428,7 @@ export function LoginSplitScreen({
 
       <aside
         aria-label="Sunlit studio photograph"
-        className="hidden lg:block flex-1 min-h-[calc(100dvh-32px)] rounded-panel border border-white/10 overflow-hidden relative bg-[#1A1714]"
+        className="hidden lg:block flex-1 min-h-[calc(100dvh-32px)] rounded-panel border border-hairline overflow-hidden relative bg-[#1A1714]"
       >
         <Image
           src="/images/sunlit-studio-still.avif"

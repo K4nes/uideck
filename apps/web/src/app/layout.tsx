@@ -18,13 +18,20 @@ export const metadata: Metadata = {
     "Turn scattered UI library bookmarks into a visual, searchable personal deck.",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("uideck:theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="color-scheme"]');if(m)m.setAttribute("content",t);}}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       data-theme="dark"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <meta name="color-scheme" content="dark light" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-canvas text-ink font-sans selection:bg-accent/25 selection:text-ink">
         {children}
       </body>

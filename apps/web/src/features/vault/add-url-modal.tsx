@@ -298,7 +298,7 @@ function AddUrlForm() {
             </SelectTrigger>
             <SelectContent
               sideOffset={6}
-              className="z-30 rounded-dialog bg-surface border border-hairline-strong p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.48)]"
+              className="z-30 rounded-dialog bg-surface border border-hairline-strong p-1.5 shadow-none"
             >
               {collectionItems.map((item) => (
                 <SelectItem

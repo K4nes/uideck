@@ -658,6 +658,8 @@ export function DeckStoreProvider({
   React.useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.dataset.theme = theme;
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.setAttribute("content", theme);
     }
   }, [theme]);
 

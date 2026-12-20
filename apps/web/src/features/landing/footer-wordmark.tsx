@@ -13,7 +13,7 @@ export function FooterWordmark() {
           x="50%"
           y="258"
           textAnchor="middle"
-          fill="#232329"
+          fill="var(--tint)"
           fontSize="328"
           fontWeight="700"
           letterSpacing="-14"
