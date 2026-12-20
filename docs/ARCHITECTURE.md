@@ -38,10 +38,16 @@
 ```text
 uideck/
 ├── AGENTS.md                       # Root agent instructions (docs, ui-sdk, modern-web-guidance)
+├── DESIGN.md                       # Design system: tokens, typography, guardrails
+├── README.md                       # Project overview, stack, getting started
+├── LICENSE                         # Proprietary license (buildathon evaluation only)
 ├── package.json                    # Root pnpm scripts
 ├── pnpm-workspace.yaml
+├── e2e.config.ts                   # E2E runner configuration
+├── assets/                         # Repo-level brand assets: icon.svg, landing-preview.png
 ├── docs/
-│   ├── PROJECT_BRIEF.md            # Product scope, stack, 60s demo, TDD/E2E/Instabox plan
+│   ├── README.md                   # Documentation index
+│   ├── PROJECT_BRIEF.md            # Product scope, stack, 60s demo, TDD/E2E plan
 │   ├── DESIGN_CONTEXT.md           # Locked V2 design tokens, guardrails & Doop canvas map
 │   └── ARCHITECTURE.md             # This file
 ├── packages/
@@ -59,33 +65,50 @@ uideck/
 ├── apps/
 │   ├── web/                        # @uideck/web — Next.js 16.5.2 App Router
 │   │   ├── AGENTS.md               # Next.js 16 + ui-sdk + modern-web-guidance notes
+│   │   ├── README.md
 │   │   ├── next.config.ts
+│   │   ├── eslint.config.mjs
 │   │   ├── public/images/
-│   │   │   └── sunlit-studio-still.png
+│   │   │   └── sunlit-studio-still.avif
 │   │   └── src/
-│   │       ├── proxy.ts            # Next.js 16 session refresh / route protection (Task 04)
+│   │       ├── proxy.ts            # Next.js 16 session refresh / route protection
 │   │       ├── app/                # Routes & API handlers (thin)
 │   │       │   ├── globals.css     # ui-sdk layers + Tailwind v4 + V2 Graphite Dark/Light tokens
 │   │       │   ├── layout.tsx      # Geist font, data-theme="dark", metadata
-│   │       │   ├── page.tsx        # / Landing page (Task 15)
-│   │       │   ├── login/          # /login split auth + check-email (Task 05)
-│   │       │   ├── auth/callback/  # OAuth & Magic Link callback (Task 05)
-│   │       │   ├── vault/          # /vault main app + /vault/collections (Tasks 06, 14)
-│   │       │   ├── u/[username]/[slug]/  # P1 public collection shelf (Task 18)
-│   │       │   └── api/            # libraries, capture, extension-tokens, collections
+│   │       │   ├── page.tsx        # / Landing page
+│   │       │   ├── login/          # /login split auth + check-email
+│   │       │   ├── auth/callback/  # OAuth & Magic Link callback
+│   │       │   ├── vault/          # /vault main app + /vault/collections
+│   │       │   ├── u/[username]/[slug]/  # Public collection shelf
+│   │       │   └── api/            # libraries, categories, capture, extension-tokens, extension, collections
 │   │       ├── features/           # Flat Feature-First modules
 │   │       │   ├── auth/           # Split login UI, magic-link flow, session helpers
+│   │       │   ├── landing/        # Landing page components
 │   │       │   ├── vault/          # Grid, cards, category tabs + `+` New Category popover, Detail Sheet, Add URL, ⌘K Search, DB queries
-│   │       │   ├── collections/    # 3-tile shelf, New/Rename modals, Change Collection popover, DB queries
+│   │       │   ├── collections/    # 3-tile shelf, New/Rename modals, Change Collection popover, public shelf loader, DB queries
 │   │       │   ├── capture/        # Extension token SHA-256 mint/verify/revoke, Connect modal, /api/capture logic
 │   │       │   └── enrichment/     # Lightweight cheerio DOM heuristics & keyword indexing (no LLM)
-│   │       ├── lib/                # Infrastructure helpers: supabase/{client,server,admin}, screenshot API
+│   │       ├── lib/                # Infrastructure helpers: supabase/{client,server,admin,public}, api-helpers, screenshot API
 │   │       └── shared/             # Cross-feature UI primitives & theme tokens
 │   │           ├── lib/cn.ts
+│   │           ├── lib/public-url.ts
 │   │           ├── theme/tokens.ts
 │   │           └── ui/             # V2-styled ui-sdk / cmdk / reicon-react primitives
-│   └── extension/                  # (Day 2 · Task 10) WXT Chrome Extension (MV3 + React + Tailwind)
-└── supabase/                       # (Day 1 · Task 04) SQL migrations & RLS policies
+│   └── extension/                  # WXT Chrome Extension (MV3 + React + Tailwind)
+│       ├── README.md
+│       ├── wxt.config.ts           # Pinned public manifest.key → unpacked extension ID
+│       ├── entrypoints/
+│       │   ├── background.ts       # UIDECK_PING / UIDECK_CONNECT_TOKEN handshake, tab capture
+│       │   └── popup/              # App.tsx, category-select.tsx, index.html, main.tsx, style.css
+│       ├── lib/                    # api.ts, dom-scrape.ts, storage.ts (chrome.storage.local)
+│       └── public/icon/            # 16/32/48/128 px icons
+├── services/
+│   └── screenshot/                 # Self-hosted Playwright screenshot service (server.mjs, Docker Compose)
+├── supabase/                       # SQL migrations & RLS policies
+│   ├── README.md
+│   ├── config.jsonc
+│   └── migrations/
+└── tests/                          # E2E specs (*.e2e.ts) and fixtures
 ```
 
 ---

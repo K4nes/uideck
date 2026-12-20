@@ -32,7 +32,9 @@ In **Project Settings → Authentication → SMTP Settings**, toggle **Enable Cu
 - **Sender name:** `UIDeck`
 
 ## 4. Configure Local Env Vars
-Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in your Supabase keys from **Project Settings → API**:
+Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in your Supabase keys from **Project Settings → API Keys**:
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or Publishable key)
-- `SUPABASE_SERVICE_ROLE_KEY` (server-only — never expose to browser)
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (legacy fallback: `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+- `SUPABASE_SECRET_KEY` (server-only — never expose to browser; legacy fallback: `SUPABASE_SERVICE_ROLE_KEY`)
+
+The two legacy names are still read as fallbacks in `apps/web/src/lib/supabase/env.ts`, but the publishable / secret names above are the current ones.

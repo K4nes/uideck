@@ -1,0 +1,76 @@
+Copyright (c) 2026 Andika P. All Rights Reserved.
+
+UIDeck — Proprietary License (Buildathon Evaluation Only)
+
+This repository and all of its contents — including source code, object code,
+design files, documentation, copy, and assets — are the proprietary and
+confidential property of Andika P. (the "Copyright Holder").
+
+This repository is NOT open source. It is NOT licensed under the MIT License,
+the Apache License, the BSD Licenses, or any other open-source license. No
+open-source rights of any kind are granted, whether by implication, estoppel,
+or otherwise.
+
+1. Permitted Use
+
+Solely for the duration of the Fireworks Ultra-Fast Buildathon
+(https://ultra-fast-buildathon.fireworks.ai/) judging and evaluation process,
+the Copyright Holder grants a limited, non-exclusive, non-transferable,
+revocable permission to view and evaluate the contents of this repository.
+
+This permission is temporary and expires automatically when the evaluation
+period of the Fireworks Ultra-Fast Buildathon ends. It does not extend to any
+other person, organization, or purpose.
+
+2. Reservation of Rights
+
+All rights are expressly reserved by the Copyright Holder. Except for the
+limited viewing and evaluation permission stated in Section 1, no permission
+is granted, and you may NOT, in whole or in part:
+
+- copy, reproduce, mirror, or archive this repository or any of its contents;
+- fork, clone for reuse, or create derivative works;
+- modify, adapt, translate, or refactor any part of this repository;
+- distribute, publish, disclose, share, or make available this repository or
+  any of its contents to any third party;
+- sublicense, sell, rent, lease, assign, or otherwise commercially exploit
+  this repository or any part of it;
+- deploy, host, or run this code, design, or assets in production or for any
+  personal or commercial purpose;
+- use this repository, its design, or its assets to train, fine-tune, or
+  evaluate any machine learning or artificial-intelligence model.
+
+Any of the above actions requires prior written permission from the Copyright
+Holder. Requests must be made in writing and granted explicitly in writing.
+
+3. No Warranty
+
+THE REPOSITORY AND ALL OF ITS CONTENTS ARE PROVIDED "AS IS", WITHOUT WARRANTY
+OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, ACCURACY, AND
+NONINFRINGEMENT. THE COPYRIGHT HOLDER DOES NOT WARRANT THAT THE CONTENTS ARE
+ERROR-FREE, SECURE, OR SUITABLE FOR ANY PARTICULAR PURPOSE.
+
+4. Limitation of Liability
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE REPOSITORY, ITS CONTENTS, OR THE USE
+OR OTHER DEALINGS IN THE REPOSITORY. THIS INCLUDES, WITHOUT LIMITATION,
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, AND PUNITIVE DAMAGES,
+AND DAMAGES FOR LOSS OF PROFITS, DATA, OR GOODWILL.
+
+5. Termination
+
+Any use of the repository outside the permission granted in Section 1
+terminates that permission immediately. Upon termination, you must stop all
+access to and use of the repository and destroy any copies in your possession
+or control.
+
+6. Third-Party Components
+
+Third-party dependencies referenced by this repository (for example, npm
+packages listed in `package.json` and `pnpm-lock.yaml`) remain governed by
+their own respective licenses. Nothing in this file alters those licenses or
+grants any rights to those third-party components beyond what their own
+licenses provide.

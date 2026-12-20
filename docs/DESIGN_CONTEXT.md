@@ -9,7 +9,7 @@
 | Area | Locked Decision | Notes / Rationale |
 |---|---|---|
 | **Repo Layout** | **pnpm Monorepo** (`apps/web`, `apps/extension`, `packages/shared`) | Share Zod schemas, query contracts, and TypeScript types between Web App and Chrome Extension. |
-| **Web App & Routes** | **Next.js (App Router)** + TypeScript + **Tailwind CSS v4** + **shadcn/ui** + **cmdk** | `/` landing page → `/login` unified auth → `/vault` signed-in app → `/u/:username/:slug` read-only public shelf. |
+| **Web App & Routes** | **Next.js (App Router)** + TypeScript + **Tailwind CSS v4** + **`@ui-sdk/react` + `@ui-sdk/core`** + **cmdk** + **radix-ui** | `/` landing page → `/login` unified auth → `/vault` signed-in app → `/u/:username/:slug` read-only public shelf. Headless UI primitives come from `@ui-sdk/react` / `@ui-sdk/core` (browser top-layer dialogs, sheets, popovers, menus, tabs, combobox, toasts), `cmdk` powers `⌘K` search, and `radix-ui` covers the remaining primitives. |
 | **Chrome Extension** | **WXT** (Manifest V3 + React + Tailwind) | Uses local `chrome.tabs.captureVisibleTab` for free, instant, JS/WebGL-accurate captures. |
 | **Web Screenshots** | **Managed Screenshot API** (`Microlink` / `ScreenshotOne` / `Cloudflare Browser Rendering`) | Used for Web App `06 Add URL Modal` and `03c Refresh snapshot` without serverless Chromium bloat. |
 | **Auth (Web App)** | **Supabase Auth: Google OAuth + Passwordless Email Magic Link ONLY** | **No GitHub OAuth, no password form.** Configure free **Resend custom SMTP** in Supabase Auth to avoid Supabase’s ~2 emails/hr default SMTP cap. |
