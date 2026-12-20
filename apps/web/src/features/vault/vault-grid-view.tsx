@@ -27,6 +27,17 @@ export function VaultGridView() {
   const [selectedPricing, setSelectedPricing] = React.useState<PricingTier[]>(
     [],
   );
+  const tabsListRef = React.useRef<HTMLDivElement | null>(null);
+  const [canScrollRight, setCanScrollRight] = React.useState(false);
+
+  const updateScrollFade = React.useCallback(() => {
+    const el = tabsListRef.current;
+    if (!el) {
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
+  }, []);
 
   const allCategories = collectCategorySuggestions(libraries, customCategories);
   const categoryTabs = rankVisibleCategories(
@@ -40,6 +51,16 @@ export function VaultGridView() {
   )
     ? activeCategory
     : "All";
+  const categoryCount = categoryTabs.length;
+
+  React.useEffect(() => {
+    updateScrollFade();
+    const el = tabsListRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateScrollFade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [categoryCount, effectiveCategory, updateScrollFade]);
   const filteredLibraries = filterLibraries(libraries, {
     category: effectiveCategory,
     pricing: selectedPricing,
@@ -52,31 +73,41 @@ export function VaultGridView() {
 
   return (
     <>
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pt-4 pb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-6 min-w-0">
-          <Tabs
-            value={effectiveCategory}
-            onValueChange={(value) => setActiveCategory(value ?? "All")}
-            className="min-w-0"
-          >
-            <TabsList
-              aria-label="Categories"
-              className="flex items-center gap-7 overflow-x-auto border-0 bg-transparent p-0"
+      <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pt-4 pb-8 flex flex-nowrap items-center justify-between gap-6">
+        <div className="flex items-center gap-4 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0 overflow-hidden">
+            <Tabs
+              value={effectiveCategory}
+              onValueChange={(value) => setActiveCategory(value ?? "All")}
+              className="min-w-0"
             >
-              {categoryTabs.map((tab) => (
-                <TabsTab
-                  key={tab.name}
-                  value={tab.name}
-                  className="group h-auto mb-0 bg-transparent border-0 p-0 inline-flex items-baseline gap-1.5 text-[14px] font-medium text-ink-secondary hover:text-ink data-selected:font-semibold data-selected:text-ink transition-colors cursor-pointer shrink-0"
-                >
-                  <span>{tab.name}</span>
-                  <span className="tabular-nums text-[14px] text-ink-secondary group-data-selected:text-accent">
-                    {tab.count}
-                  </span>
-                </TabsTab>
-              ))}
-            </TabsList>
-          </Tabs>
+              <TabsList
+                ref={tabsListRef}
+                onScroll={updateScrollFade}
+                aria-label="Categories"
+                className="flex items-center gap-7 overflow-x-auto whitespace-nowrap border-0 bg-transparent p-0 pr-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {categoryTabs.map((tab) => (
+                  <TabsTab
+                    key={tab.name}
+                    value={tab.name}
+                    className="group h-auto mb-0 bg-transparent border-0 p-0 inline-flex items-baseline gap-1.5 text-[14px] font-medium text-ink-secondary hover:text-ink data-selected:font-semibold data-selected:text-ink transition-colors cursor-pointer shrink-0"
+                  >
+                    <span>{tab.name}</span>
+                    <span className="tabular-nums text-[14px] text-ink-secondary group-data-selected:text-accent">
+                      {tab.count}
+                    </span>
+                  </TabsTab>
+                ))}
+              </TabsList>
+            </Tabs>
+            {canScrollRight ? (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-[linear-gradient(to_left,var(--color-canvas)_15%,transparent)]"
+              />
+            ) : null}
+          </div>
 
           <NewCategoryPopover
             existingCategories={allCategories}
@@ -86,10 +117,12 @@ export function VaultGridView() {
           />
         </div>
 
-        <PricingFilterPopover
-          selectedPricing={selectedPricing}
-          onSelectedPricingChange={setSelectedPricing}
-        />
+        <div className="shrink-0">
+          <PricingFilterPopover
+            selectedPricing={selectedPricing}
+            onSelectedPricingChange={setSelectedPricing}
+          />
+        </div>
       </div>
 
       <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pb-12">
