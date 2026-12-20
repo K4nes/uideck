@@ -15,19 +15,42 @@ export async function GET(request: Request) {
   }
 
   const admin = createSupabaseAdminClient();
-  const { data: rows, error } = await admin
-    .from("collections")
-    .select("*")
-    .eq("user_id", auth.userId)
-    .order("created_at", { ascending: false });
+  const [collectionsResult, categoriesResult] = await Promise.all([
+    admin
+      .from("collections")
+      .select("*")
+      .eq("user_id", auth.userId)
+      .order("created_at", { ascending: false }),
+    admin
+      .from("categories")
+      .select("id, name, created_at")
+      .eq("user_id", auth.userId)
+      .order("created_at", { ascending: true }),
+  ]);
 
-  if (error) {
+  if (collectionsResult.error) {
     return NextResponse.json(
       { error: "Failed to load collections" },
       { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 
-  const collections = (rows ?? []).map(mapCollectionRow);
-  return NextResponse.json({ collections }, { headers: NO_STORE_HEADERS });
+  if (categoriesResult.error) {
+    return NextResponse.json(
+      { error: "Failed to load categories" },
+      { status: 500, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const collections = (collectionsResult.data ?? []).map(mapCollectionRow);
+  const categories = (categoriesResult.data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    createdAt: row.created_at,
+  }));
+
+  return NextResponse.json(
+    { collections, categories },
+    { headers: NO_STORE_HEADERS },
+  );
 }

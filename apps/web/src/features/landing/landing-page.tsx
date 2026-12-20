@@ -4,7 +4,15 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { ArrowUpRight, Filter, Globe } from "reicon-react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Filter,
+  Globe,
+  MoreH,
+  Plus,
+  X,
+} from "reicon-react";
 import { cn } from "@/shared/lib/cn";
 import { FooterWordmark } from "./footer-wordmark";
 
@@ -55,7 +63,7 @@ const FEATURES = [
     value: "capture",
     title: "1-Click Homepage Capture",
     description:
-      "Press Alt+S on any library site to grab the real above-the-fold view—never a generic OG logo.",
+      "Click the UIDeck extension on any library site to grab the real above-the-fold view—never a generic OG logo.",
   },
   {
     value: "tagging",
@@ -141,32 +149,38 @@ const FOOTER_LINKS = [
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
+const POPUP_CATEGORIES = ["Animations", "Backgrounds"] as const;
+
+const POPUP_PRICING = [
+  { label: "Free", active: true },
+  { label: "Paid", active: false },
+] as const;
+
 function ExtensionPopup({
   className,
-  hideHeaderOnMobile = false,
+  hideHeaderBelowLg = false,
 }: {
   className?: string;
-  hideHeaderOnMobile?: boolean;
+  hideHeaderBelowLg?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "flex w-[308px] flex-col gap-4 rounded-dialog border border-hairline-strong bg-canvas p-5",
+        "flex w-[308px] flex-col gap-2.5 rounded-dialog border border-hairline-strong bg-canvas p-4",
         className,
       )}
     >
       <div
         className={cn(
           "flex items-center justify-between",
-          hideHeaderOnMobile && "hidden sm:flex",
+          hideHeaderBelowLg && "hidden lg:flex",
         )}
       >
-        <span className="text-[18px] font-bold tracking-[-0.02em] text-ink">
+        <span className="text-[18px] font-bold leading-[22px] tracking-[-0.02em] text-ink">
           UIDeck
         </span>
-        <span className="text-[13px] text-ink-secondary">Alt+S</span>
       </div>
-      <div className="relative aspect-[16/10] overflow-hidden rounded-[12px] border border-hairline bg-surface">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-card border border-hairline bg-surface">
         <Image
           src="/images/samples/react-bits.avif"
           alt="React Bits homepage preview"
@@ -177,24 +191,71 @@ function ExtensionPopup({
         />
       </div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[16px] font-semibold text-ink">React Bits</span>
-        <span className="text-[13px] text-ink-secondary">reactbits.dev</span>
+        <span className="text-[16px] font-semibold leading-[20px] tracking-[-0.015em] text-ink">
+          React Bits
+        </span>
+        <span className="text-[13px] leading-[18px] text-ink-secondary">
+          reactbits.dev
+        </span>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-ink-secondary">
+      <div className="flex flex-col gap-1">
+        <span className="text-[12px] font-medium leading-[16px] text-ink-secondary">
+          Pricing
+        </span>
+        <div className="grid grid-cols-2 gap-1 rounded-input border border-hairline bg-tint p-0.5">
+          {POPUP_PRICING.map((tier) => (
+            <span
+              key={tier.label}
+              className={cn(
+                "flex h-8 items-center justify-center rounded-control text-[14px] font-medium text-ink-secondary",
+                tier.active &&
+                  "border border-hairline bg-canvas font-semibold text-accent",
+              )}
+            >
+              {tier.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-[12px] font-medium leading-[16px] text-ink-secondary">
+          Categories
+        </span>
+        <div className="flex min-h-8 flex-wrap items-center gap-1.5 rounded-input border border-hairline-strong bg-tint px-2 py-1">
+          {POPUP_CATEGORIES.map((category) => (
+            <span
+              key={category}
+              className="inline-flex h-[26px] items-center gap-1 rounded-[6px] border border-hairline-strong bg-canvas pl-2 pr-1.5 text-[13px] font-medium text-ink"
+            >
+              {category}
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center text-ink-secondary"
+              >
+                <X size={12} />
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-[12px] font-medium leading-[16px] text-ink-secondary">
           Collection
         </span>
-        <div className="flex h-10 items-center rounded-input border border-hairline bg-tint px-3 text-[14px] text-ink">
+        <div className="flex h-8 items-center rounded-input border border-hairline bg-tint px-3 text-[14px] text-ink">
           Hero &amp; Shaders
         </div>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-ink-secondary">Note</span>
-        <div className="rounded-input border border-hairline bg-tint px-3 py-2.5 text-[13px] leading-[1.45] text-ink">
+      {/* Hidden on phones so the popup still clears the 460px capture stage. */}
+      <div className="hidden flex-col gap-1 sm:flex">
+        <span className="text-[12px] font-medium leading-[16px] text-ink-secondary">
+          Note
+        </span>
+        <div className="rounded-input border border-hairline bg-tint px-3 py-1.5 text-[13px] leading-[1.45] text-ink">
           Go-to for dark hero shader backgrounds and Split Text reveals.
         </div>
       </div>
-      <div className="flex h-10 items-center justify-center rounded-control bg-accent text-[14px] font-medium text-accent-foreground">
+      <div className="flex h-8 items-center justify-center rounded-control bg-accent text-[14px] font-medium text-accent-foreground">
         Save
       </div>
     </div>
@@ -212,10 +273,11 @@ function CaptureStage() {
         sizes="(min-width: 1024px) 760px, 100vw"
         className="object-cover object-top opacity-[0.85]"
       />
-      <div className="absolute inset-x-4 top-4 flex justify-end sm:inset-x-auto sm:right-6 sm:top-6">
+      <div className="absolute inset-x-4 top-4 flex justify-end sm:inset-x-auto sm:right-5 sm:top-5">
         <ExtensionPopup
-          hideHeaderOnMobile
-          className="w-[240px] gap-2.5 p-3 sm:w-[300px] sm:gap-4 sm:p-5"
+          hideHeaderBelowLg
+          // Scaled below lg so the taller popup clears the 460px/540px stages.
+          className="w-[264px] origin-top-right scale-[0.94] gap-2 p-2.5 sm:p-3 lg:scale-100"
         />
       </div>
     </div>
@@ -225,31 +287,59 @@ function CaptureStage() {
 function TaggingStage() {
   return (
     <div className="flex h-full w-full items-center justify-center">
-      <div className="flex max-h-full w-full max-w-[464px] flex-col gap-4 rounded-sheet border border-hairline-strong bg-[#18181B] p-6 sm:gap-5 sm:p-7">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-[18px] font-bold tracking-[-0.02em] text-ink">
-            React Bits
-          </h3>
-          <span className="text-[13px] text-ink-secondary">reactbits.dev</span>
+      <div className="flex max-h-full w-full max-w-[440px] flex-col gap-4 rounded-sheet border border-hairline-strong bg-canvas p-5 sm:gap-5 sm:p-7">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h3 className="truncate text-[18px] font-bold tracking-[-0.02em] text-ink">
+              React Bits
+            </h3>
+            <span className="truncate text-[14px] text-ink-secondary">
+              reactbits.dev
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="inline-flex h-9 items-center justify-center rounded-control bg-accent px-4 text-[14px] font-medium text-accent-foreground">
+              Open
+            </span>
+            <span
+              aria-hidden="true"
+              className="inline-flex size-8 items-center justify-center rounded-control text-ink-secondary"
+            >
+              <MoreH size={16} />
+            </span>
+            <span
+              aria-hidden="true"
+              className="inline-flex size-8 items-center justify-center rounded-control text-ink-secondary"
+            >
+              <X size={16} />
+            </span>
+          </div>
         </div>
-        <div className="relative aspect-[16/10] shrink-0 overflow-hidden rounded-[14px] border border-hairline bg-surface">
+        <div className="relative aspect-[16/10] shrink-0 overflow-hidden rounded-card border border-hairline bg-surface">
           <Image
             src="/images/samples/react-bits.avif"
             alt="React Bits homepage preview"
             fill
-            sizes="464px"
+            sizes="440px"
             className="object-cover object-top"
           />
         </div>
-        <div className="grid grid-cols-[84px_1fr] gap-x-3 gap-y-3 text-[14px] leading-[1.45]">
+        <div className="grid grid-cols-[120px_1fr] items-center gap-x-4 gap-y-3 text-[14px]">
           <span className="text-ink-secondary">Pricing</span>
-          <span className="text-ink">Free</span>
+          <span className="font-medium text-ink">Free</span>
           <span className="text-ink-secondary">Collection</span>
-          <span className="text-ink">Hero &amp; Shaders</span>
-          <span className="text-ink-secondary">Note</span>
-          <span className="text-ink">
-            Go-to for dark hero shader backgrounds and Split Text reveals.
+          <span className="inline-flex items-center gap-1.5 font-medium text-accent">
+            <span>Hero &amp; Shaders</span>
+            <ChevronDown size={14} aria-hidden="true" />
           </span>
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-[14px] font-normal text-ink-secondary">
+            Note
+          </span>
+          <div className="rounded-input border border-hairline bg-tint px-4 py-3 text-[14px] leading-[1.55] text-ink">
+            Go-to for dark hero shader backgrounds and Split Text reveals.
+          </div>
         </div>
       </div>
     </div>
@@ -259,11 +349,11 @@ function TaggingStage() {
 function ShelvesStage() {
   return (
     <div className="flex h-full w-full items-center justify-center">
-      <div className="grid w-full max-w-[740px] grid-cols-2 gap-5 sm:gap-6">
+      <div className="grid w-full max-w-[740px] grid-cols-2 gap-6 sm:gap-9">
         {SHELVES.map((shelf) => (
-          <div key={shelf.name} className="flex flex-col gap-2.5">
-            <div className="grid aspect-[16/10] grid-cols-[1.45fr_1fr] grid-rows-2 gap-px overflow-hidden rounded-[14px] border border-hairline bg-hairline">
-              <div className="relative row-span-2 overflow-hidden bg-surface">
+          <div key={shelf.name} className="flex flex-col gap-4">
+            <div className="grid aspect-[16/10] w-full grid-cols-[1.45fr_1fr] gap-1 overflow-hidden rounded-card border border-hairline bg-tint">
+              <div className="relative overflow-hidden bg-surface">
                 <Image
                   src={shelf.images[0]}
                   alt=""
@@ -272,40 +362,58 @@ function ShelvesStage() {
                   className="object-cover object-top"
                 />
               </div>
-              <div className="relative overflow-hidden bg-surface">
-                <Image
-                  src={shelf.images[1]}
-                  alt=""
-                  fill
-                  sizes="150px"
-                  className="object-cover object-top"
-                />
-              </div>
-              <div className="relative overflow-hidden bg-surface">
-                <Image
-                  src={shelf.images[2]}
-                  alt=""
-                  fill
-                  sizes="150px"
-                  className="object-cover object-top"
-                />
+              <div className="grid grid-rows-2 gap-1">
+                <div className="relative overflow-hidden bg-surface">
+                  <Image
+                    src={shelf.images[1]}
+                    alt=""
+                    fill
+                    sizes="150px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <div className="relative overflow-hidden bg-surface">
+                  <Image
+                    src={shelf.images[2]}
+                    alt=""
+                    fill
+                    sizes="150px"
+                    className="object-cover object-top"
+                  />
+                </div>
               </div>
             </div>
-            <div className="flex items-center justify-between gap-2 text-[14px]">
-              <span className="truncate font-medium text-ink">
+            <div className="flex items-center justify-between gap-4 px-1">
+              <span className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
                 {shelf.name}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-secondary tabular-nums">
+              <span className="inline-flex shrink-0 items-center gap-1.5">
                 {shelf.isPublic ? (
-                  <Globe size={14} aria-hidden="true" />
+                  <Globe
+                    size={15}
+                    aria-hidden="true"
+                    className="text-accent"
+                  />
                 ) : null}
-                {shelf.count}
+                <span className="text-[14px] text-ink-secondary tabular-nums">
+                  {shelf.count}
+                </span>
               </span>
             </div>
           </div>
         ))}
-        <div className="flex aspect-[16/10] w-full items-center justify-center self-start rounded-[14px] border border-dashed border-hairline-strong text-[14px] font-medium text-ink-secondary">
-          + New Collection
+        <div className="flex flex-col gap-4">
+          <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 rounded-card border border-dashed border-hairline-strong bg-tint">
+            <Plus
+              size={18}
+              aria-hidden="true"
+              className="text-ink-secondary"
+            />
+            <span className="text-[14px] font-medium text-ink-secondary">
+              New Collection
+            </span>
+          </div>
+          <div className="h-5" aria-hidden="true" />
         </div>
       </div>
     </div>
@@ -315,7 +423,7 @@ function ShelvesStage() {
 function PublicShelfStage() {
   return (
     <div className="flex h-full w-full items-center justify-center">
-      <div className="flex w-full max-w-[700px] flex-col gap-6 rounded-dialog border border-hairline-strong bg-[#18181B] p-6 sm:p-7">
+      <div className="flex w-full max-w-[700px] flex-col gap-6 rounded-dialog border border-hairline-strong bg-canvas p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-3">
             <h3 className="text-[22px] font-bold tracking-[-0.03em] text-ink sm:text-[24px]">
@@ -327,10 +435,10 @@ function PublicShelfStage() {
             uideck.app/u/kanes/saas-starter
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:gap-5">
+        <div className="grid grid-cols-2 gap-5 sm:gap-6">
           {PUBLIC_LIBRARIES.map((library) => (
-            <div key={library.name} className="flex flex-col gap-2.5">
-              <div className="relative aspect-[16/10] overflow-hidden rounded-[14px] border border-hairline bg-surface">
+            <div key={library.name} className="flex flex-col gap-3">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-card border border-hairline bg-tint">
                 <Image
                   src={library.screenshot}
                   alt=""
@@ -339,9 +447,13 @@ function PublicShelfStage() {
                   className="object-cover object-top"
                 />
               </div>
-              <div className="flex items-center justify-between gap-2 text-[14px]">
-                <span className="font-medium text-ink">{library.name}</span>
-                <span className="text-ink-secondary">{library.pricing}</span>
+              <div className="flex items-baseline justify-between gap-3 px-1">
+                <span className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                  {library.name}
+                </span>
+                <span className="shrink-0 text-[14px] text-ink-secondary">
+                  {library.pricing}
+                </span>
               </div>
             </div>
           ))}
@@ -632,66 +744,78 @@ export function LandingPage() {
 
           <div className="relative mt-14">
             <div className="max-w-[1184px] rounded-dialog border border-hairline-strong bg-canvas p-6 lg:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                  {HERO_CATEGORIES.map((category) => (
-                    <span
-                      key={category.label}
-                      className="inline-flex items-baseline gap-1.5 text-[14px]"
-                    >
+              <div className="flex flex-nowrap items-center justify-between gap-6">
+                <div className="flex min-w-0 items-center gap-6">
+                  <div className="flex min-w-0 items-center gap-7 overflow-hidden whitespace-nowrap">
+                    {HERO_CATEGORIES.map((category) => (
                       <span
-                        className={
-                          category.active
-                            ? "font-medium text-ink"
-                            : "text-ink-secondary"
-                        }
+                        key={category.label}
+                        className="inline-flex shrink-0 items-baseline gap-1.5 text-[14px]"
                       >
-                        {category.label}
+                        <span
+                          className={
+                            category.active
+                              ? "font-semibold text-ink"
+                              : "font-medium text-ink-secondary"
+                          }
+                        >
+                          {category.label}
+                        </span>
+                        <span
+                          className={cn(
+                            "tabular-nums",
+                            category.active
+                              ? "text-accent"
+                              : "text-ink-secondary",
+                          )}
+                        >
+                          {category.count}
+                        </span>
                       </span>
-                      <span
-                        className={cn(
-                          "tabular-nums",
-                          category.active
-                            ? "text-accent"
-                            : "text-ink-secondary",
-                        )}
-                      >
-                        {category.count}
-                      </span>
-                    </span>
-                  ))}
+                    ))}
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-hairline-strong bg-transparent text-ink-secondary"
+                  >
+                    <Plus size={16} />
+                  </span>
                 </div>
-                <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-control border border-hairline-strong bg-tint px-3.5 text-[14px] font-medium text-ink">
-                  <Filter size={16} aria-hidden="true" />
+                <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-control border border-hairline-strong bg-tint pl-3 pr-4 text-[14px] font-medium text-ink">
+                  <Filter
+                    size={16}
+                    aria-hidden="true"
+                    className="text-ink-secondary"
+                  />
                   <span>Filter</span>
                 </span>
               </div>
 
-              <div className="mt-7 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-8 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-9">
                 {HERO_LIBRARIES.map((library) => (
-                  <figure key={library.name} className="group">
-                    <div className="relative aspect-[16/10] overflow-hidden rounded-[14px] border border-hairline bg-surface">
+                  <figure key={library.name} className="group flex flex-col gap-4">
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-card border border-hairline bg-tint transition-colors group-hover:border-hairline-strong">
                       <Image
                         src={library.screenshot}
                         alt={`${library.name} homepage preview`}
                         fill
                         loading="eager"
                         sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-                        className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                        className="object-cover object-top"
                       />
                       <span
                         aria-hidden="true"
-                        className="absolute bottom-3 right-3 inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline-strong bg-canvas/90 px-3 text-[13px] font-medium text-ink opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 motion-reduce:transition-none"
+                        className="absolute right-3 top-3 inline-flex h-9 items-center gap-1 rounded-control border border-hairline-strong bg-canvas px-3 text-[14px] font-medium text-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 motion-reduce:transition-none"
                       >
                         <span>Open</span>
-                        <ArrowUpRight size={14} />
+                        <ArrowUpRight size={15} className="text-accent" />
                       </span>
                     </div>
-                    <figcaption className="mt-3 flex items-center justify-between gap-3 text-[14px]">
-                      <span className="font-medium text-ink">
+                    <figcaption className="flex items-baseline justify-between gap-4 px-1">
+                      <span className="min-w-0 truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
                         {library.name}
                       </span>
-                      <span className="text-ink-secondary">
+                      <span className="shrink-0 text-[14px] text-ink-secondary">
                         {library.pricing}
                       </span>
                     </figcaption>
@@ -700,7 +824,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            <ExtensionPopup className="absolute bottom-0 right-0 z-10 hidden lg:flex" />
+            <ExtensionPopup className="absolute bottom-0 right-0 z-10 hidden lg:flex lg:w-[276px] xl:w-[308px]" />
           </div>
         </section>
 

@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { IsoDateStringSchema, NonEmptyTrimmedStringSchema, UuidSchema } from "../kernel";
 import {
+  CategoryTagSchema,
   EnrichmentStatusSchema,
   LibraryIdSchema,
   LibraryUrlSchema,
   PersonalNoteSchema,
+  PricingTierSchema,
 } from "../library";
 import {
   CAPTURE_SOURCES,
@@ -73,6 +75,8 @@ export const CapturePayloadSchema = z.object({
   domSignals: DomSignalsSchema.optional(),
   collectionIds: z.array(UuidSchema).default([]),
   personalNote: PersonalNoteSchema.optional(),
+  pricing: PricingTierSchema.optional(),
+  categories: z.array(CategoryTagSchema).max(12).optional(),
   source: CaptureSourceSchema.default("extension"),
 });
 

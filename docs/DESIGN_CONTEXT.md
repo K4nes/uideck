@@ -16,8 +16,8 @@
 | **Auth (Extension)** | **Option B — Scoped Bearer Token** (`extension_tokens`, SHA-256 hash) | Scopes `capture:write`, `collections:read`. Stored solely in `chrome.storage.local` via `externally_connectable` or one-time copy-paste. |
 | **Public Handle** | **Auto-generated random readable handle** (`profiles.username`) | Generated silently on first sign-up (e.g., `quiet-moss-42`), editable later. Zero email exposure, zero onboarding friction. |
 | **Collections** | **Many-to-Many** (`collection_libraries` join table) | One library can belong to multiple collections; Detail Sheet shows `Hero & Shaders, +1` when assigned to multiple. |
-| **Categories** | **Manual — Vault Bar Inline `+` Popover (Variant A1)** | Created **only** via the quiet `+` button in the Vault category bar (`272px` anchored popover with live preview row + overflow category counts; see Doop frame `qcW-op2xi1`). Optional at capture time so 1-click saving stays fast. `03c Edit Details` Token Input + Typeahead assigns from **existing categories only** (no inline creation inside `Edit details`). |
-| **Pricing & Stack (v0.1)** | **Binary pricing (`free \| paid`)** | `Stack` was removed from the `06 Add URL Modal` and `03 Detail Sheet` / `03c Edit Details` UI for v0.1 simplicity; `libraries.stack` stays non-destructively in Postgres / `@uideck/shared` so it can return later without a migration. |
+| **Categories** | **Manual — Vault Bar Inline `+` Popover (Variant A1)** | Created **only** via the quiet `+` button in the Vault category bar (`272px` anchored popover with live preview row + overflow category counts; see Doop frame `qcW-op2xi1`). Optional at capture time so 1-click saving stays fast. `04 Extension Popup` capture and `03c Edit Details` both use the Token Input + Typeahead to assign from **existing categories only** (no inline creation in either), so pricing + categories are set during capture with no follow-up edit step. |
+| **Pricing & Stack (v0.1)** | **Binary pricing (`free \| paid`)** | Set in `06 Add URL Modal`, `04 Extension Popup` capture, and `03c Edit Details`. `Stack` was removed from the `06 Add URL Modal`, `04 Extension Popup`, and `03 Detail Sheet` / `03c Edit Details` UI for v0.1 simplicity; `libraries.stack` stays non-destructively in Postgres / `@uideck/shared` so it can return later without a migration. |
 | **Metadata & Keyword Indexing** | **Non-AI `cheerio` DOM crawl (no LLM / decision model)** | Replaced the earlier `gemini-decision-2` + `gemini-3.5-flash-lite` plan as overkill for v0.1. A lightweight `fetch` + `cheerio` crawl (plus extension DOM signals) extracts `title`, `search_keywords` (meta description, headings, `/components` & `/docs` slugs), and optional `pricing` / `stack` hints. Store crawl provenance in `enrichment_meta` JSONB, never overwrite user-edited fields, and crawl public library pages only. |
 | **Delete Actions** | Lightweight **`360px` destructive confirm dialogs** (`#FF453A`) | Match `08` / `09c` modal tokens during implementation (`Delete library` / `Delete collection`). |
 
@@ -68,7 +68,7 @@ Never violate or re-add any of the following:
    - **100% unobstructed sunlit studio photograph** (`https://doop.design/a/TiGCoi_PEf.png`) — **zero corner pills, badges, captions, or gradient overlays** on the image.
 8. **Photography Taste:** User rejected sterile dark-void CGI/glass/abstract renders and artificial props. Keep editorial photography 100% real-world, warm natural daylight, authentic film texture (user has `sunlit-studio-still.png` saved locally for `apps/web/public/images/`).
 9. **`03d Change Collection`:** Strictly for arranging an item into existing collections — **no `+ New collection` button** inside the popover.
-10. **`03c Edit Details`:** Uses **V2 Token Input + Typeahead** for `Categories` to pick from **existing categories only** (never wrapping static pill buttons, and **no inline create** inside `Edit details` — new categories are created from the Vault category bar `+` popover).
+10. **`03c Edit Details`:** Uses **V2 Token Input + Typeahead** for `Categories` to pick from **existing categories only** (never wrapping static pill buttons, and **no inline create** inside `Edit details` — new categories are created from the Vault category bar `+` popover). The same rule holds for `04 Extension Popup` capture: existing categories only, no inline create, no `Enter ↵` hint.
 11. **Real V2 UI in Demos:** Always embed/reuse actual locked `UIDeck UI v2` screens and `<doop-use>` components (`V2TopBar`, `V2NavTab`, `V2Button`, `V2LibraryItem`, `V2FilterToggle`)—never generic SaaS mockups.
 
 ---
@@ -104,7 +104,7 @@ Never violate or re-add any of the following:
 - **Row 4 (`y=4260`) · Capture & Chrome Extension (Graphite Dark)**
   - `YM9ABA_akv` — `06 Add URL Modal` *(V1 · 520px stacked · compact `Free | Paid` pricing · no `Stack` · 176px preview · 72px Note)*
   - `MvW4omr7Vd` — `04b Extension (Not Connected)` *(408×272)*
-  - `uGt3qN5q_v` — `04 Extension Popup` *(E1 · 408×563 · 360px card · 88px Note)*
+  - `uGt3qN5q_v` — `04 Extension Popup` *(E1 · 408×728 · 360px card · `Free | Paid` pricing · Categories token input (existing only) · 88px Note)*
   - `MFGq016m04` — `04c Extension (Saved ✓)` *(408×290)*
 - **Row 5 (`y=5520`) · Collections Shelf & Creation (Graphite Dark)**
   - `o-cB9f1Kcz` — `05 Collections Shelf` *(3-tile collage cards + dashed `+ New Collection` tile)*

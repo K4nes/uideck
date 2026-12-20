@@ -1,16 +1,20 @@
 import {
   CapturePayloadSchema,
   EnrichmentMetaSchema,
+  USER_EDITABLE_LIBRARY_FIELDS,
   UuidSchema,
   extractDomainName,
   normalizeLibraryUrl,
+  type EnrichmentMeta,
+  type EnrichmentSources,
   type LibraryWithCollections,
+  type UserEditableLibraryField,
 } from "@uideck/shared";
 import { z } from "zod";
 import { toLibraryWithCollections } from "@/lib/api-helpers";
 import { isPublicHttpUrl } from "@/lib/screenshot";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { TablesInsert } from "@/lib/supabase/database.types";
+import type { Json, TablesInsert } from "@/lib/supabase/database.types";
 import {
   SCREENSHOTS_BUCKET,
   buildScreenshotObjectPath,
@@ -181,21 +185,61 @@ export async function captureLibraryForUser(
     input.title.trim().slice(0, 160) || inferLibraryTitleFromDomain(domain);
   const incomingNote = input.personalNote?.trim();
 
+  const incomingCategories = dedupeCategoryTags(input.categories ?? []);
+  const hasPricingInput = input.pricing !== undefined;
+  const hasCategoriesInput = incomingCategories.length > 0;
+  const mergedCategories = dedupeCategoryTags([
+    ...(existingRow?.categories ?? []),
+    ...incomingCategories,
+  ]);
+
+  const existingMeta = parseExistingEnrichmentMeta(
+    existingRow?.enrichment_meta,
+  );
+  const editedFields = new Set<UserEditableLibraryField>(
+    existingMeta?.userEditedFields ?? [],
+  );
+  const nextSources: EnrichmentSources = { ...(existingMeta?.sources ?? {}) };
+
+  if (hasPricingInput) {
+    editedFields.add("pricing");
+    nextSources.pricing = "user";
+  }
+  if (hasCategoriesInput) {
+    editedFields.add("categories");
+    nextSources.categories = "user";
+  }
+
+  const nextMeta: EnrichmentMeta | null =
+    editedFields.size > 0 || existingMeta !== null
+      ? EnrichmentMetaSchema.parse({
+          version: existingMeta?.version ?? 1,
+          model: existingMeta?.model ?? null,
+          sources: nextSources,
+          confidence: existingMeta?.confidence ?? 1,
+          userEditedFields: USER_EDITABLE_LIBRARY_FIELDS.filter((field) =>
+            editedFields.has(field),
+          ),
+          lastEnrichedAt: existingMeta?.lastEnrichedAt ?? null,
+          errorMessage: null,
+        })
+      : null;
+
   const upsertPayload: TablesInsert<"libraries"> = existingRow
     ? {
         user_id: userId,
         url: normalizedUrl,
         domain,
         name: existingRow.name.trim() ? existingRow.name : incomingName,
-        pricing: existingRow.pricing,
+        pricing: hasPricingInput ? input.pricing! : existingRow.pricing,
         stack: existingRow.stack,
-        categories: existingRow.categories,
+        categories: hasCategoriesInput
+          ? mergedCategories
+          : existingRow.categories,
         search_keywords: existingRow.search_keywords,
         personal_note: incomingNote ? incomingNote : existingRow.personal_note,
         enrichment_status: "pending",
-        enrichment_meta: parseExistingEnrichmentMeta(
-          existingRow.enrichment_meta,
-        ),
+        ...(nextMeta ? { enrichment_meta: nextMeta as unknown as Json } : {}),
         screenshot_url: existingRow.screenshot_url,
       }
     : {
@@ -203,9 +247,9 @@ export async function captureLibraryForUser(
         url: normalizedUrl,
         domain,
         name: incomingName,
-        pricing: "free",
+        pricing: input.pricing ?? "free",
         stack: [],
-        categories: [],
+        categories: incomingCategories,
         search_keywords: Array.from(
           new Set(
             [
@@ -216,6 +260,7 @@ export async function captureLibraryForUser(
         ),
         personal_note: incomingNote ? incomingNote : null,
         enrichment_status: "pending",
+        ...(nextMeta ? { enrichment_meta: nextMeta as unknown as Json } : {}),
       };
 
   const { data: upsertedRow, error: upsertError } = await admin
@@ -315,10 +360,23 @@ export async function captureLibraryForUser(
   };
 }
 
-function parseExistingEnrichmentMeta(
-  value: TablesInsert<"libraries">["enrichment_meta"],
-): TablesInsert<"libraries">["enrichment_meta"] {
+function parseExistingEnrichmentMeta(value: unknown): EnrichmentMeta | null {
   if (value === null || value === undefined) return null;
   const parsed = EnrichmentMetaSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+function dedupeCategoryTags(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const value of values) {
+    const normalized = value.replace(/\s+/g, " ").trim();
+    const key = normalized.toLowerCase();
+    if (!normalized || seen.has(key)) continue;
+    seen.add(key);
+    result.push(normalized);
+  }
+
+  return result;
 }

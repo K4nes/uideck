@@ -22,11 +22,11 @@ Two weeks later, when building a new project:
 ### End-to-End Flow
 
 1. **1-Click Capture on Any Library Homepage (Chrome Extension)**
-   - Press `Alt+S` or click the UIDeck icon while visiting a component library's homepage.
+   - Click the UIDeck extension icon while visiting a component library's homepage.
    - Automatically captures:
      - Clean **above-the-fold homepage screenshot** (`chrome.tabs.captureVisibleTab`) for instant visual recognition.
      - Page **URL, title, favicon**, and visible text/navigation links.
-   - Optionally pick a collection and add a multi-line personal note, hit `Enter`, and keep browsing.
+   - Optionally set `Pricing` (`Free | Paid`), assign existing `Categories` (token input, no inline creation), pick a collection, and add a multi-line personal note — then hit `Save` and keep browsing.
 
 2. **Lightweight Non-AI Metadata Crawl & Keyword Indexing (Backend)**
    - Uploads the homepage screenshot to storage.
@@ -34,7 +34,7 @@ Two weeks later, when building a new project:
    - Extracts deterministic metadata only:
      1. **`search_keywords`:** Harvests meta description, headings, and nav/component link slugs (e.g., `"animated background"`, `"marquee"`, `"pricing"`, `"bento-grid"`) for instant search without cluttering cards or drawers with chip lists.
      2. **Optional `pricing` & `stack` hints:** Uses lightweight DOM heuristics (detect `--tw-` Tailwind classes, `framer-motion` / `motion.dev`, `gsap`, `THREE` / `WebGL`, `data-radix-*`, and `/pricing` snippets). Never overwrites user-edited fields.
-     3. **Manual Categories:** Categories (`Landing Pages`, `Animations`, `Backgrounds`, `Forms`, `Dashboards`, plus custom tags) are created **only from the inline `+` popover in the Vault category bar** (Variant A1) and stay **optional at capture time** so 1-click saving stays fast. `Edit details` selects from existing categories only (no inline category creation there). *(Crawl public library pages only, never user notes or emails.)*
+     3. **Manual Categories:** Categories (`Landing Pages`, `Animations`, `Backgrounds`, `Forms`, `Dashboards`, plus custom tags) are created **only from the inline `+` popover in the Vault category bar** (Variant A1) and stay **optional at capture time** so 1-click saving stays fast. The Chrome Extension popup and `Edit details` both select from **existing categories only** (no inline category creation in either), so `Pricing` and `Categories` can be set during capture with no follow-up edit step. *(Crawl public library pages only, never user notes or emails.)*
 
 3. **Search by What You Need, Not the Library Name (Web App)**
    - **Visual Vault Grid:** Clean `16:10` homepage snapshots of all your saved libraries with text-only titles and quiet pricing labels, plus dedicated **Empty** and **Indexing** states.
@@ -96,14 +96,14 @@ Two weeks later, when building a new project:
    - **Footer Row:** Text-only library name left + muted pricing label (`Free` / `Paid`) right. No monogram squares, no favicons, no one-line descriptions.
    - **Collection Cards:** 3-tile collage (`1.45fr 1fr` with stacked right previews), title left, optional accent globe icon (when public) + item count right.
 4. **Tool-First Layout, Landing, Auth & Modals**
-   - **Landing Page (`00` · Graphite Dark):** Quiet `Sign in`-only header (`80px`, divider-free), two-tone left-aligned display hero (`Every UI library you find. / Clipped in one click, kept visual forever.`) + layered real V2 Vault & Extension Popup, 4-feature vertical scroll rail showcasing differentiating features only (`1-Click Homepage Capture`, `Pricing & Categories`, `Visual Collections`, `Shareable Public Shelves`), clean two-tone closing CTA (`Stop losing UI libraries / in browser bookmarks.`), and flush-bottom **Bayer 4×4 ordered-dithered `UIDeck` wordmark** with bottom vignette dissolve.
+   - **Landing Page (`00` · Graphite Dark):** Quiet `Sign in`-only header (`80px`, divider-free), two-tone left-aligned display hero (`Every UI library you find. / Clipped in one click, kept visual forever.`) + layered real V2 Vault & Extension Popup (`Pricing` + `Categories` parity with `06 Add URL Modal`), 4-feature vertical scroll rail showcasing differentiating features only (`1-Click Homepage Capture`, `Pricing & Categories`, `Visual Collections`, `Shareable Public Shelves`), clean two-tone closing CTA (`Stop losing UI libraries / in browser bookmarks.`), and flush-bottom **Bayer 4×4 ordered-dithered `UIDeck` wordmark** with bottom vignette dissolve.
    - **Twin-Inset Split Auth (`11` & `11b`):** `50/50` twin `20px`-rounded panels (`#141416` auth card left, pure sunlit studio artwork right) for Google OAuth + Email Magic Link and Check Your Email confirmation.
    - **Divider-free `80px` top bar:** `UIDeck` wordmark + `Vault` / `Collections` tabs left · Centered single-tint `Search` bar (no shortcut badge) · `Add` accent button + compact account avatar (`12 Account Menu` → `13 Connect Extension`) right.
    - **Detail Sheet Edit & Collection Picker (`03c`, `03d`):** In-place `Edit details` inside the `480px` sheet using a scalable **Token Input + Typeahead** for `Categories`; anchored `272px` searchable `Change collection` popover strictly for existing collections.
    - **Add URL Modal (`520px` stacked):** `44px` URL input → `176px` preview → compact `Free | Paid` pricing selector → **Token Input + Typeahead `Categories`** (existing categories only) → optional full-width `Collection` picker (when opened from inside a Collection) → full-width `72px` multi-line `Note` textarea → `Cancel` / `Add`.
    - **New / Rename Collection Modals (`440px` centered) & Delete Confirms (`360px`):** `48px` name input → `Private | Public` segmented toggle (on New) + live `uideck.app/u/<username>/<slug>` preview → `Cancel` / `Create` or `Save`. Lightweight `360px` destructive confirm dialogs (`#FF453A`) for `Delete library` and `Delete collection`.
 5. **Chrome Extension Popup (`360px` wide · `04`, `04b`, `04c`)**
-   - `Not Connected` onboarding prompt → `16:10` above-the-fold screenshot preview, auto-filled title & domain, Collection picker, multi-line `88px` `Note` textarea, full-width **`Save`** button (`⏎`) → crisp `Saved ✓` confirmation state.
+   - `Not Connected` onboarding prompt → `16:10` above-the-fold screenshot preview, auto-filled title & domain, compact `Free | Paid` pricing segmented control, **Token Input + Typeahead `Categories`** (existing categories only, no inline creation), Collection picker, multi-line `88px` `Note` textarea, full-width **`Save`** button (`⏎`) → crisp `Saved ✓` confirmation state. Field order matches the `06 Add URL Modal`, so capture sets pricing and categories in one step and the follow-up `Edit details` pass is no longer needed. The landing page `ExtensionPopup` mirrors the same field order (Graphite Dark, `1px` hairlines, compact `32px` controls, no shortcut hint).
 
 ---
 
@@ -119,7 +119,7 @@ Two weeks later, when building a new project:
 
 ### 60-Second Buildathon Demo Script
 1. Open 3 well-known UI library homepages (e.g., `reactbits.dev`, `coss.com/ui`, `magicui.design`).
-2. Click the **UIDeck** extension once on each homepage—add a quick note if desired, hit Save.
+2. Click the **UIDeck** extension once on each homepage—set `Free` / `Paid`, pick categories, add a quick note if desired, hit Save.
 3. Switch to the **UIDeck** web app: all 3 appear as clean visual cards with their real home screens, pricing, and categories.
 4. Search **`"animated background"`** from the top bar → instantly surfaces the matching saved libraries with 1-click jump to open or inspect.
 
