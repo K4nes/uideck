@@ -123,9 +123,9 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
               onCheckedChange={(checked) => {
                 void toggleCollectionPublic(collection.id, checked);
               }}
-              className="relative inline-flex h-5 w-9 items-center rounded-full border border-hairline-strong bg-tint p-0.5 transition-colors data-checked:border-accent data-checked:bg-accent"
+              className="relative inline-flex h-5 w-9 items-center rounded-full border border-hairline-strong bg-tint p-0.5 transition-colors data-checked:border-accent-solid data-checked:bg-accent-solid"
             >
-              <SwitchThumb className="ms-0 size-4 rounded-full bg-ink transition-transform data-checked:translate-x-4" />
+              <SwitchThumb className="ms-0 size-4 rounded-full bg-ink transition-transform data-checked:translate-x-4 data-checked:bg-accent-foreground" />
             </Switch>
             Public
           </label>
@@ -192,7 +192,7 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
             <button
               type="button"
               onClick={() => openAddUrlModal(collection.id)}
-              className="inline-flex h-10 cursor-pointer items-center justify-center rounded-control bg-accent px-5 text-[14px] font-medium text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-10 cursor-pointer items-center justify-center rounded-control bg-accent-solid px-5 text-[14px] font-medium text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Add
             </button>

@@ -45,7 +45,7 @@ export function ConfirmDeleteDialog({
           <AlertDialogClose
             value="confirm"
             onClick={onConfirm}
-            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-control border-0 bg-destructive px-5 text-[14px] font-medium text-destructive-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive"
+            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-control border-0 bg-destructive-solid px-5 text-[14px] font-medium text-destructive-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive"
           >
             {confirmLabel}
           </AlertDialogClose>

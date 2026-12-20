@@ -1,0 +1,548 @@
+import {
+  extractDomainName,
+  normalizeLibraryUrl,
+  type Collection,
+  type DomSignals,
+} from "@uideck/shared";
+import React from "react";
+import { ArrowUpRight, Check, ChevronDown, Globe, Logout, X } from "reicon-react";
+import {
+  ExtensionApiError,
+  captureLibrary,
+  fetchExtensionOptions,
+  type ExtensionCategory,
+} from "../../lib/api";
+import { scrapePageDomSignals } from "../../lib/dom-scrape";
+import {
+  DEFAULT_API_BASE_URL,
+  clearConnection,
+  getConnection,
+  saveConnection,
+  type ExtensionConnection,
+} from "../../lib/storage";
+
+type PopupScreen = "loading" | "not-connected" | "unsupported" | "capture" | "saved";
+
+interface TabSnapshot {
+  url: string;
+  domain: string;
+  title: string;
+  screenshotDataUrl: string | null;
+  domSignals?: DomSignals;
+}
+
+function isCapturableUrl(rawUrl: string | undefined): rawUrl is string {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    if (parsed.hostname === "chromewebstore.google.com") return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function fallbackTitleFromDomain(domain: string): string {
+  const first = domain.split(".")[0] || domain;
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
+async function captureActiveTab(): Promise<TabSnapshot | null> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !isCapturableUrl(tab.url)) {
+    return null;
+  }
+
+  const normalizedUrl = normalizeLibraryUrl(tab.url);
+  const domain = extractDomainName(normalizedUrl);
+
+  let screenshotDataUrl: string | null = null;
+  try {
+    screenshotDataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
+      format: "jpeg",
+      quality: 82,
+    });
+  } catch {
+    screenshotDataUrl = null;
+  }
+
+  let domSignals: DomSignals | undefined;
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: scrapePageDomSignals,
+    });
+    if (result?.result) {
+      domSignals = result.result;
+    }
+  } catch {
+    domSignals = undefined;
+  }
+
+  const title =
+    (tab.title || domSignals?.title || "").trim().slice(0, 160) ||
+    fallbackTitleFromDomain(domain);
+
+  return {
+    url: normalizedUrl,
+    domain,
+    title,
+    screenshotDataUrl,
+    domSignals,
+  };
+}
+
+export default function App() {
+  const [screen, setScreen] = React.useState<PopupScreen>("loading");
+  const [connection, setConnection] = React.useState<ExtensionConnection | null>(
+    null,
+  );
+  const [collections, setCollections] = React.useState<Collection[]>([]);
+  const [categories, setCategories] = React.useState<ExtensionCategory[]>([]);
+  const [tabData, setTabData] = React.useState<TabSnapshot | null>(null);
+
+  const [tokenInput, setTokenInput] = React.useState("");
+  const [isLinking, setIsLinking] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  const [selectedCategories, setSelectedCategories] = React.useState<string[]>(
+    [],
+  );
+  const [selectedCollectionId, setSelectedCollectionId] = React.useState("");
+  const [note, setNote] = React.useState("");
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [savedCollectionLabel, setSavedCollectionLabel] = React.useState("Vault");
+  const [savedCollectionSlug, setSavedCollectionSlug] = React.useState<
+    string | null
+  >(null);
+
+  const loadCaptureState = React.useCallback(async (conn: ExtensionConnection) => {
+    setErrorMessage(null);
+    const snapshot = await captureActiveTab();
+    if (!snapshot) {
+      setConnection(conn);
+      setScreen("unsupported");
+      return;
+    }
+    setTabData(snapshot);
+    setConnection(conn);
+
+    try {
+      const options = await fetchExtensionOptions(conn);
+      setCollections(options.collections);
+      setCategories(options.categories);
+      setScreen("capture");
+    } catch (err) {
+      if (err instanceof ExtensionApiError && err.status === 401) {
+        await clearConnection();
+        setConnection(null);
+        setErrorMessage(err.message);
+        setScreen("not-connected");
+        return;
+      }
+      setErrorMessage(
+        err instanceof Error ? err.message : "Unable to reach UIDeck.",
+      );
+      setScreen("capture");
+    }
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
+    (async () => {
+      const conn = await getConnection();
+      if (!active) return;
+      if (!conn) {
+        setScreen("not-connected");
+        return;
+      }
+      await loadCaptureState(conn);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loadCaptureState]);
+
+  async function handleLinkToken(event: React.FormEvent) {
+    event.preventDefault();
+    const token = tokenInput.trim();
+    if (!token || isLinking) return;
+
+    setIsLinking(true);
+    setErrorMessage(null);
+    try {
+      const candidate: ExtensionConnection = {
+        token,
+        apiBaseUrl: DEFAULT_API_BASE_URL,
+      };
+      const options = await fetchExtensionOptions(candidate);
+      await saveConnection(candidate);
+      setConnection(candidate);
+      setCollections(options.collections);
+      setCategories(options.categories);
+      setTokenInput("");
+
+      const snapshot = await captureActiveTab();
+      if (!snapshot) {
+        setScreen("unsupported");
+        return;
+      }
+      setTabData(snapshot);
+      setScreen("capture");
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Invalid or revoked token.",
+      );
+    } finally {
+      setIsLinking(false);
+    }
+  }
+
+  async function handleDisconnect() {
+    await clearConnection();
+    setConnection(null);
+    setCollections([]);
+    setCategories([]);
+    setSelectedCategories([]);
+    setSelectedCollectionId("");
+    setNote("");
+    setErrorMessage(null);
+    setScreen("not-connected");
+  }
+
+  function toggleCategory(name: string) {
+    setSelectedCategories((prev) =>
+      prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name],
+    );
+  }
+
+  async function handleSave(event?: React.FormEvent) {
+    event?.preventDefault();
+    if (!connection || !tabData || isSaving) return;
+
+    setIsSaving(true);
+    setErrorMessage(null);
+    try {
+      const collectionIds = selectedCollectionId ? [selectedCollectionId] : [];
+      await captureLibrary(connection, {
+        url: tabData.url,
+        title: tabData.title,
+        screenshotDataUrl: tabData.screenshotDataUrl ?? undefined,
+        domSignals: tabData.domSignals,
+        categories: selectedCategories,
+        collectionIds,
+        personalNote: note.trim() ? note.trim() : undefined,
+        source: "extension",
+      });
+
+      const chosen = collections.find((c) => c.id === selectedCollectionId);
+      setSavedCollectionLabel(chosen ? chosen.name : "Vault");
+      setSavedCollectionSlug(chosen ? chosen.slug : null);
+      setScreen("saved");
+    } catch (err) {
+      if (err instanceof ExtensionApiError && err.status === 401) {
+        await clearConnection();
+        setConnection(null);
+        setErrorMessage(err.message);
+        setScreen("not-connected");
+        return;
+      }
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to save library.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  function openInNewTab(path: string) {
+    const base = connection?.apiBaseUrl ?? DEFAULT_API_BASE_URL;
+    void chrome.tabs.create({ url: `${base}${path}` });
+  }
+
+  if (screen === "loading") {
+    return (
+      <div className="flex min-h-[220px] flex-col gap-4 bg-canvas p-5">
+        <span className="text-[18px] font-bold tracking-[-0.025em] text-ink">
+          UIDeck
+        </span>
+        <div className="aspect-[16/10] w-full animate-pulse rounded-[12px] border border-hairline bg-tint" />
+      </div>
+    );
+  }
+
+  if (screen === "not-connected") {
+    return (
+      <div className="flex flex-col gap-5 bg-canvas p-5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[18px] font-bold tracking-[-0.025em] text-ink">
+            UIDeck
+          </span>
+          <span className="text-[13px] text-ink-secondary">Not connected</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => openInNewTab("/vault")}
+          className="h-11 w-full cursor-pointer rounded-[12px] bg-accent-solid text-[14px] font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+        >
+          Connect to UIDeck
+        </button>
+
+        <form onSubmit={handleLinkToken} className="flex flex-col gap-2">
+          <label
+            htmlFor="uideck-token"
+            className="text-[13px] font-medium text-ink-secondary"
+          >
+            Or paste token
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="uideck-token"
+              type="password"
+              value={tokenInput}
+              onChange={(event) => {
+                setTokenInput(event.target.value);
+                if (errorMessage) setErrorMessage(null);
+              }}
+              placeholder="uideck_..."
+              autoComplete="off"
+              className="h-10 min-w-0 flex-1 rounded-[10px] border border-hairline-strong bg-tint px-3 font-mono text-[13px] text-ink placeholder:text-ink-secondary focus:border-accent focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!tokenInput.trim() || isLinking}
+              className="h-10 shrink-0 cursor-pointer rounded-[10px] border border-hairline-strong bg-surface px-4 text-[14px] font-medium text-ink transition-colors hover:bg-tint disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isLinking ? "…" : "Link"}
+            </button>
+          </div>
+          {errorMessage ? (
+            <p role="alert" className="text-[12px] text-destructive">
+              {errorMessage}
+            </p>
+          ) : null}
+        </form>
+      </div>
+    );
+  }
+
+  if (screen === "unsupported") {
+    return (
+      <div className="flex flex-col gap-4 bg-canvas p-5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[18px] font-bold tracking-[-0.025em] text-ink">
+            UIDeck
+          </span>
+          <button
+            type="button"
+            onClick={handleDisconnect}
+            aria-label="Disconnect extension"
+            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] text-ink-secondary transition-colors hover:bg-tint hover:text-ink"
+          >
+            <Logout size={16} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="text-[14px] leading-[1.5] text-ink-secondary">
+          Open a library website to save a screenshot into UIDeck.
+        </p>
+        <button
+          type="button"
+          onClick={() => openInNewTab("/vault")}
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-hairline-strong bg-tint text-[14px] font-medium text-ink transition-colors hover:bg-surface"
+        >
+          <span>Open in UIDeck</span>
+          <ArrowUpRight size={15} className="text-accent" aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  if (screen === "saved" && tabData) {
+    return (
+      <div className="flex flex-col gap-5 bg-canvas p-5">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-solid text-accent-foreground">
+            <Check size={18} aria-hidden="true" />
+          </div>
+          <div className="flex min-w-0 flex-col">
+            <span className="text-[16px] font-bold tracking-[-0.02em] text-ink">
+              Saved
+            </span>
+            <span className="truncate text-[13px] text-ink-secondary">
+              {savedCollectionLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-[12px] border border-hairline bg-surface p-2.5">
+          {tabData.screenshotDataUrl ? (
+            <img
+              src={tabData.screenshotDataUrl}
+              alt={tabData.title}
+              className="h-12 w-18 shrink-0 rounded-[8px] border border-hairline object-cover object-top"
+            />
+          ) : (
+            <div className="flex h-12 w-18 shrink-0 items-center justify-center rounded-[8px] border border-hairline bg-tint text-ink-secondary">
+              <Globe size={16} aria-hidden="true" />
+            </div>
+          )}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-[14px] font-semibold text-ink">
+              {tabData.title}
+            </span>
+            <span className="truncate text-[13px] text-ink-secondary">
+              {tabData.domain}
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            openInNewTab(
+              savedCollectionSlug
+                ? `/vault/collections/${savedCollectionSlug}`
+                : "/vault",
+            )
+          }
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-hairline-strong bg-tint text-[14px] font-medium text-ink transition-colors hover:bg-surface"
+        >
+          <span>Open in UIDeck</span>
+          <ArrowUpRight size={15} className="text-accent" aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSave} className="flex flex-col gap-3.5 bg-canvas p-5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[18px] font-bold tracking-[-0.025em] text-ink">
+          UIDeck
+        </span>
+        <button
+          type="button"
+          onClick={handleDisconnect}
+          aria-label="Disconnect extension"
+          className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] text-ink-secondary transition-colors hover:bg-tint hover:text-ink"
+        >
+          <Logout size={16} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-hairline bg-surface">
+        {tabData?.screenshotDataUrl ? (
+          <img
+            src={tabData.screenshotDataUrl}
+            alt={tabData.title}
+            className="h-full w-full object-cover object-top"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center gap-2 text-ink-secondary">
+            <Globe size={18} aria-hidden="true" />
+            <span className="text-[13px]">{tabData?.domain}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
+          {tabData?.title}
+        </span>
+        <span className="shrink-0 text-[13px] text-ink-secondary">
+          {tabData?.domain}
+        </span>
+      </div>
+
+      {categories.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] text-ink-secondary">Categories</span>
+          <div className="flex flex-wrap gap-1.5 rounded-[12px] border border-hairline bg-tint p-2">
+            {categories.map((category) => {
+              const active = selectedCategories.includes(category.name);
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => toggleCategory(category.name)}
+                  className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] border px-2.5 text-[12px] font-medium transition-colors ${
+                    active
+                      ? "border-accent bg-canvas text-accent"
+                      : "border-hairline bg-surface text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  <span>{category.name}</span>
+                  {active ? <X size={12} aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="uideck-collection"
+          className="text-[13px] text-ink-secondary"
+        >
+          Collection
+        </label>
+        <div className="relative">
+          <select
+            id="uideck-collection"
+            value={selectedCollectionId}
+            onChange={(event) => setSelectedCollectionId(event.target.value)}
+            className="h-10 w-full cursor-pointer appearance-none rounded-[12px] border border-hairline bg-tint pl-3.5 pr-9 text-[14px] font-medium text-ink focus:border-accent focus:outline-none"
+          >
+            <option value="">None</option>
+            {collections.map((collection) => (
+              <option key={collection.id} value={collection.id}>
+                {collection.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-secondary"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="uideck-note" className="text-[13px] text-ink-secondary">
+          Note
+        </label>
+        <textarea
+          id="uideck-note"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          onKeyDown={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+              event.preventDefault();
+              void handleSave();
+            }
+          }}
+          placeholder="Add a personal note…"
+          className="min-h-[72px] w-full resize-none rounded-[12px] border border-hairline-strong bg-tint px-3.5 py-2.5 text-[14px] leading-[1.45] text-ink placeholder:text-ink-secondary focus:border-accent focus:outline-none"
+        />
+      </div>
+
+      {errorMessage ? (
+        <p role="alert" className="text-[12px] text-destructive">
+          {errorMessage}
+        </p>
+      ) : null}
+
+      <button
+        type="submit"
+        disabled={isSaving}
+        className="h-10 w-full cursor-pointer rounded-[10px] bg-accent-solid text-[14px] font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60"
+      >
+        {isSaving ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}

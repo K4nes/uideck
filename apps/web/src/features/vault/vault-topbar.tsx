@@ -113,7 +113,7 @@ export function VaultTopbar() {
         <button
           type="button"
           onClick={() => openAddUrlModal(null)}
-          className="h-9 px-4 rounded-control bg-accent text-accent-foreground text-[14px] font-medium inline-flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer"
+          className="h-9 px-4 rounded-control bg-accent-solid text-accent-foreground text-[14px] font-medium inline-flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer"
         >
           Add
         </button>

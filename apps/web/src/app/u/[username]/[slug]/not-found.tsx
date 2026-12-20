@@ -28,7 +28,7 @@ export default function PublicShelfNotFound() {
         </h1>
         <Link
           href="/"
-          className="inline-flex h-10 items-center justify-center rounded-control bg-accent px-5 text-[14px] font-medium text-accent-foreground no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex h-10 items-center justify-center rounded-control bg-accent-solid px-5 text-[14px] font-medium text-accent-foreground no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Back to UIDeck
         </Link>

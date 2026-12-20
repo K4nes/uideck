@@ -27,7 +27,7 @@ export function PublicCollectionView({ shelf }: PublicCollectionViewProps) {
 
           <Link
             href="/login"
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-control bg-accent px-4 text-[14px] font-medium text-accent-foreground no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-control bg-accent-solid px-4 text-[14px] font-medium text-accent-foreground no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             Save to UIDeck
           </Link>

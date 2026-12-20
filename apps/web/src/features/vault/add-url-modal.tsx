@@ -337,7 +337,7 @@ function AddUrlForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-10 px-5 rounded-control bg-accent text-accent-foreground text-[14px] font-medium hover:opacity-90 cursor-pointer transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-10 px-5 rounded-control bg-accent-solid text-accent-foreground text-[14px] font-medium hover:opacity-90 cursor-pointer transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? "Saving…" : "Add"}
         </button>

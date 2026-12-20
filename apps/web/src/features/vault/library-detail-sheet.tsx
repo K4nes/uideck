@@ -130,7 +130,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
                 href={library.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center rounded-control bg-accent px-4 text-[14px] font-medium text-accent-foreground hover:opacity-90"
+                className="inline-flex h-9 items-center justify-center rounded-control bg-accent-solid px-4 text-[14px] font-medium text-accent-foreground hover:opacity-90"
               >
                 Open
               </a>
@@ -253,7 +253,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
                   void handleSave();
                 }}
                 disabled={isSaving}
-                className="h-9 px-4 rounded-control border-0 bg-accent text-[14px] font-medium text-accent-foreground hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-9 px-4 rounded-control border-0 bg-accent-solid text-[14px] font-medium text-accent-foreground hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSaving ? "Saving…" : "Save"}
               </Button>

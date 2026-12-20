@@ -251,7 +251,7 @@ export function NewCategoryPopover({
               <button
                 type="submit"
                 disabled={!normalizedDraft || duplicate || isSubmitting}
-                className="h-8 px-3.5 rounded-control bg-accent text-[13px] font-medium text-accent-foreground hover:opacity-90 cursor-pointer transition-opacity disabled:opacity-45 disabled:cursor-not-allowed"
+                className="h-8 px-3.5 rounded-control bg-accent-solid text-[13px] font-medium text-accent-foreground hover:opacity-90 cursor-pointer transition-opacity disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? "Creating…" : "Create"}
               </button>

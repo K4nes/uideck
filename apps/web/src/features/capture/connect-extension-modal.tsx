@@ -274,7 +274,7 @@ function ConnectExtensionContent() {
         type="button"
         onClick={handleConnect}
         disabled={isBusy}
-        className="h-11 w-full rounded-input bg-accent text-accent-foreground text-[16px] font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer transition-opacity disabled:opacity-60 disabled:cursor-default"
+        className="h-11 w-full rounded-input bg-accent-solid text-accent-foreground text-[16px] font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer transition-opacity disabled:opacity-60 disabled:cursor-default"
       >
         {connectConfirmed ? (
           <>

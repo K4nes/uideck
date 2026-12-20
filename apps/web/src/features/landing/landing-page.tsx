@@ -220,7 +220,7 @@ function ExtensionPopup({
           Go-to for dark hero shader backgrounds and Split Text reveals.
         </div>
       </div>
-      <div className="flex h-8 items-center justify-center rounded-control bg-accent text-[14px] font-medium text-accent-foreground">
+      <div className="flex h-8 items-center justify-center rounded-control bg-accent-solid text-[14px] font-medium text-accent-foreground">
         Save
       </div>
     </div>
@@ -263,7 +263,7 @@ function TaggingStage() {
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="inline-flex h-9 items-center justify-center rounded-control bg-accent px-4 text-[14px] font-medium text-accent-foreground">
+            <span className="inline-flex h-9 items-center justify-center rounded-control bg-accent-solid px-4 text-[14px] font-medium text-accent-foreground">
               Open
             </span>
             <span
@@ -647,7 +647,7 @@ export function LandingPage() {
               tabIndex={showHeaderCta ? 0 : -1}
               aria-hidden={!showHeaderCta}
               className={cn(
-                "inline-flex h-9 items-center rounded-control bg-accent px-4 text-[14px] font-medium text-accent-foreground transition-[opacity,translate,background-color] duration-200 hover:bg-accent/90 motion-reduce:transition-none",
+                "inline-flex h-9 items-center rounded-control bg-accent-solid px-4 text-[14px] font-medium text-accent-foreground transition-[opacity,translate,background-color] duration-200 hover:bg-accent-solid/90 motion-reduce:transition-none",
                 focusRing,
                 showHeaderCta
                   ? "translate-y-0 opacity-100"
@@ -684,7 +684,7 @@ export function LandingPage() {
             <Link
               href="/login"
               className={cn(
-                "inline-flex h-11 items-center rounded-input bg-accent px-6 text-[16px] font-medium text-accent-foreground transition-colors hover:bg-accent/90",
+                "inline-flex h-11 items-center rounded-input bg-accent-solid px-6 text-[16px] font-medium text-accent-foreground transition-colors hover:bg-accent-solid/90",
                 focusRing,
               )}
             >
@@ -783,7 +783,7 @@ export function LandingPage() {
             <Link
               href="/login"
               className={cn(
-                "inline-flex h-12 items-center rounded-input bg-accent px-7 text-[16px] font-medium text-accent-foreground transition-colors hover:bg-accent/90",
+                "inline-flex h-12 items-center rounded-input bg-accent-solid px-7 text-[16px] font-medium text-accent-foreground transition-colors hover:bg-accent-solid/90",
                 focusRing,
               )}
             >

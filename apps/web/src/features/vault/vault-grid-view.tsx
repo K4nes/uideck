@@ -139,7 +139,7 @@ export function VaultGridView() {
               <button
                 type="button"
                 onClick={() => openAddUrlModal(null)}
-                className="h-10 px-4 rounded-control bg-accent text-accent-foreground text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+                className="h-10 px-4 rounded-control bg-accent-solid text-accent-foreground text-[14px] font-medium inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
               >
                 <Plus size={16} aria-hidden="true" />
                 <span>Add URL</span>
