@@ -19,6 +19,7 @@ import { Globe, X } from "reicon-react";
 import { useDeckStore } from "@/features/vault/deck-store";
 import { ensureUniqueCollectionSlug } from "@/features/vault/vault-filters";
 import { cn } from "@/shared/lib/cn";
+import { getPublicCollectionUrlPrefix } from "@/shared/lib/public-url";
 
 type CollectionVisibility = "private" | "public";
 
@@ -123,7 +124,7 @@ function NewCollectionForm({
           </SegmentedControl>
 
           <p className="truncate px-1 text-[14px] text-ink-secondary">
-            uideck.app/u/{username}/<span
+            {getPublicCollectionUrlPrefix(username)}<span
               className={cn(
                 isPublic ? "font-medium text-accent" : "text-ink-secondary",
               )}

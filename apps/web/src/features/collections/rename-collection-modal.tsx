@@ -13,6 +13,7 @@ import { Input } from "@ui-sdk/react/input";
 import { Globe, X } from "reicon-react";
 import { useDeckStore } from "@/features/vault/deck-store";
 import { ensureUniqueCollectionSlug } from "@/features/vault/vault-filters";
+import { getPublicCollectionUrlPrefix } from "@/shared/lib/public-url";
 
 export interface RenameCollectionModalProps {
   collection: Collection;
@@ -102,7 +103,7 @@ function RenameCollectionForm({
             <div className="flex min-w-0 items-center gap-1.5 text-[14px] text-ink-secondary">
               <Globe size={14} className="shrink-0 text-accent" />
               <span className="truncate">
-                uideck.app/u/{username}/<span className="font-medium text-ink">
+                {getPublicCollectionUrlPrefix(username)}<span className="font-medium text-ink">
                   {nextSlug}
                 </span>
               </span>
