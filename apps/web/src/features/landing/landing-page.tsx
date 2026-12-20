@@ -564,7 +564,7 @@ function FeatureScrollShowcase() {
                   focusRing,
                 )}
               >
-                <span className="text-[16px] font-semibold leading-[22px] tracking-[-0.015em] text-[#6C6C72] transition-colors duration-200 group-hover:text-ink/80 group-data-selected:text-ink">
+                <span className="text-[16px] font-semibold leading-[22px] tracking-[-0.015em] text-ink-secondary transition-colors duration-200 group-hover:text-ink group-data-selected:text-ink">
                   {feature.title}
                 </span>
                 <span className="grid w-full grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-out group-data-selected:grid-rows-[1fr] group-data-selected:opacity-100 motion-reduce:transition-none">
@@ -745,8 +745,8 @@ export function LandingPage() {
 
               <div className="mt-8 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-9">
                 {HERO_LIBRARIES.map((library) => (
-                  <figure key={library.name} className="group flex flex-col gap-4">
-                    <div className="relative aspect-[16/10] overflow-hidden rounded-card border border-hairline bg-tint transition-colors group-hover:border-hairline-strong">
+                  <figure key={library.name} className="flex flex-col gap-4">
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-card border border-hairline bg-tint">
                       <Image
                         src={library.screenshot}
                         alt={`${library.name} homepage preview`}
@@ -755,13 +755,6 @@ export function LandingPage() {
                         sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
                         className="object-cover object-top"
                       />
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-3 top-3 inline-flex h-9 items-center gap-1 rounded-control border border-hairline-strong bg-canvas px-3 text-[14px] font-medium text-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 motion-reduce:transition-none"
-                      >
-                        <span>Open</span>
-                        <ArrowUpRight size={15} className="text-accent" />
-                      </span>
                     </div>
                     <figcaption className="px-1">
                       <span className="block truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">

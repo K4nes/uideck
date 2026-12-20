@@ -286,7 +286,7 @@ export function LoginSplitScreen({
 
               <div className="w-full flex items-center gap-3.5 my-5" aria-hidden="true">
                 <div className="flex-1 h-px bg-hairline" />
-                <span className="text-[12px] text-[#6E6E73] tracking-[0.04em]">
+                <span className="text-[12px] text-ink-secondary tracking-[0.04em]">
                   OR
                 </span>
                 <div className="flex-1 h-px bg-hairline" />
@@ -317,7 +317,7 @@ export function LoginSplitScreen({
                         setEmail(value);
                         if (errorMessage) setErrorMessage(null);
                       }}
-                      className="h-full w-full bg-transparent border-0 p-0 text-[14px] text-ink placeholder:text-[#6E6E73] focus:outline-none"
+                      className="h-full w-full bg-transparent border-0 p-0 text-[14px] text-ink placeholder:text-ink-secondary focus:outline-none"
                     />
                   </InputGroup>
                   <FieldError

@@ -69,7 +69,7 @@ export function VaultTopbar() {
     <header className="h-20 w-full px-6 lg:px-12 flex items-center justify-between bg-canvas">
       <div className="flex items-center gap-8">
         <Link
-          href="/vault"
+          href="/"
           className="text-[18px] font-bold tracking-[-0.025em] text-ink no-underline"
         >
           UIDeck
