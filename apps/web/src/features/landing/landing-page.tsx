@@ -131,6 +131,8 @@ const PUBLIC_LIBRARIES = [
   },
 ] as const;
 
+const EXTENSION_REPO_URL = "https://github.com/K4nes/uideck-extension";
+
 const FOOTER_LINKS = [
   { label: "Privacy", href: "#" },
   { label: "Terms", href: "#" },
@@ -693,8 +695,10 @@ export function LandingPage() {
             >
               Start your deck
             </Link>
-            <Link
-              href="/vault"
+            <a
+              href={EXTENSION_REPO_URL}
+              target="_blank"
+              rel="noreferrer"
               className={cn(
                 "inline-flex h-11 items-center gap-1.5 rounded-control text-[16px] font-medium text-ink-secondary transition-colors hover:text-ink",
                 focusRing,
@@ -702,7 +706,7 @@ export function LandingPage() {
             >
               <span>Add Chrome Extension</span>
               <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
+            </a>
           </div>
 
           <div className="relative mt-14">
