@@ -4,6 +4,7 @@ import {
   type LibraryWithCollections,
   type UserProfile,
 } from "@uideck/shared";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   mapCollectionRow,
@@ -77,6 +78,8 @@ async function ensureProfile(
 }
 
 export async function loadVaultInitialData(): Promise<VaultInitialData> {
+  await io();
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

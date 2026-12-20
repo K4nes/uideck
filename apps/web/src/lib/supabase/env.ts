@@ -18,32 +18,45 @@ const SupabaseAdminEnvSchema = SupabasePublicEnvSchema.extend({
 export type SupabasePublicEnv = z.infer<typeof SupabasePublicEnvSchema>;
 export type SupabaseAdminEnv = z.infer<typeof SupabaseAdminEnvSchema>;
 
-function readPublicKey(env: NodeJS.ProcessEnv): string | undefined {
+// Literal process.env reads are required so Next.js inlines NEXT_PUBLIC_* into client bundles.
+function resolvePublicFields(env?: NodeJS.ProcessEnv) {
+  if (env) {
+    return {
+      url: env.NEXT_PUBLIC_SUPABASE_URL,
+      anonKey:
+        env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+        env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
+    };
+  }
+  return {
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    anonKey:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
+  };
+}
+
+function resolveSecretKey(env?: NodeJS.ProcessEnv): string | undefined {
+  if (env) {
+    return (
+      env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+    );
+  }
   return (
-    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
-    env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   );
 }
 
-function readSecretKey(env: NodeJS.ProcessEnv): string | undefined {
-  return (
-    env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  );
-}
-
-export function hasSupabasePublicEnv(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return Boolean(env.NEXT_PUBLIC_SUPABASE_URL?.trim() && readPublicKey(env));
+export function hasSupabasePublicEnv(env?: NodeJS.ProcessEnv): boolean {
+  const { url, anonKey } = resolvePublicFields(env);
+  return Boolean(url?.trim() && anonKey);
 }
 
 export function getSupabasePublicEnv(
-  env: NodeJS.ProcessEnv = process.env,
+  env?: NodeJS.ProcessEnv,
 ): SupabasePublicEnv {
-  const parsed = SupabasePublicEnvSchema.safeParse({
-    url: env.NEXT_PUBLIC_SUPABASE_URL,
-    anonKey: readPublicKey(env),
-  });
+  const parsed = SupabasePublicEnvSchema.safeParse(resolvePublicFields(env));
 
   if (!parsed.success) {
     const details = parsed.error.issues.map((issue) => issue.message).join("; ");
@@ -56,12 +69,13 @@ export function getSupabasePublicEnv(
 }
 
 export function getSupabaseAdminEnv(
-  env: NodeJS.ProcessEnv = process.env,
+  env?: NodeJS.ProcessEnv,
 ): SupabaseAdminEnv {
+  const { url, anonKey } = resolvePublicFields(env);
   const parsed = SupabaseAdminEnvSchema.safeParse({
-    url: env.NEXT_PUBLIC_SUPABASE_URL,
-    anonKey: readPublicKey(env),
-    serviceRoleKey: readSecretKey(env),
+    url,
+    anonKey,
+    serviceRoleKey: resolveSecretKey(env),
   });
 
   if (!parsed.success) {
