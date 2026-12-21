@@ -1,9 +1,11 @@
 "use client";
 
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
+import { VAULT_VISIBLE_CATEGORY_LIMIT } from "@uideck/shared";
 import * as React from "react";
 
 import { Layers, Plug, Plus } from "reicon-react";
+import { cn } from "@/shared/lib/cn";
 import { useDeckStore } from "./deck-store";
 import { LibraryCard } from "./library-card";
 import { NewCategoryPopover } from "./new-category-popover";
@@ -27,7 +29,15 @@ export function VaultGridView() {
   } = useDeckStore();
   const [activeCategory, setActiveCategory] = React.useState("All");
   const tabsListRef = React.useRef<HTMLDivElement | null>(null);
+  const tabRefs = React.useRef(new Map<string, HTMLButtonElement>());
+  const arrivalToken = React.useRef(0);
   const [canScrollRight, setCanScrollRight] = React.useState(false);
+  const [pinnedCategories, setPinnedCategories] = React.useState<string[]>([]);
+  const [arrivingCategory, setArrivingCategory] = React.useState<{
+    name: string;
+    token: number;
+  } | null>(null);
+  const [categoryAnnouncement, setCategoryAnnouncement] = React.useState("");
 
   const updateScrollFade = React.useCallback(() => {
     const el = tabsListRef.current;
@@ -46,12 +56,24 @@ export function VaultGridView() {
     ...category,
     id: recordByKey.get(category.name.toLowerCase())?.id ?? null,
   }));
-  const categoryTabs = rankVisibleCategories(
+  const rankedTabs = rankVisibleCategories(
     libraries,
-    6,
+    VAULT_VISIBLE_CATEGORY_LIMIT,
     customCategories,
     activeCategory,
   );
+  const visibleKeys = new Set(rankedTabs.map((tab) => tab.name.toLowerCase()));
+  const countByKey = new Map(
+    allCategories.map((category) => [category.name.toLowerCase(), category.count]),
+  );
+  const pinnedTabs: typeof rankedTabs = [];
+  for (const name of pinnedCategories) {
+    const key = name.toLowerCase();
+    if (visibleKeys.has(key)) continue;
+    visibleKeys.add(key);
+    pinnedTabs.push({ name, count: countByKey.get(key) ?? 0 });
+  }
+  const categoryTabs = [...rankedTabs, ...pinnedTabs];
   const effectiveCategory = categoryTabs.some(
     (tab) => tab.name === activeCategory,
   )
@@ -67,6 +89,29 @@ export function VaultGridView() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [categoryCount, effectiveCategory, updateScrollFade]);
+
+  React.useEffect(() => {
+    if (!arrivingCategory) return;
+    const timer = window.setTimeout(() => setArrivingCategory(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [arrivingCategory]);
+
+  React.useEffect(() => {
+    if (!arrivingCategory) return;
+    const list = tabsListRef.current;
+    const tab = tabRefs.current.get(arrivingCategory.name.toLowerCase());
+    if (!list || !tab) return;
+    if (list.scrollWidth <= list.clientWidth) return;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    tab.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      inline: "nearest",
+      block: "nearest",
+    });
+  }, [arrivingCategory]);
+
   const filteredLibraries = filterLibraries(libraries, {
     category: effectiveCategory,
   });
@@ -75,10 +120,51 @@ export function VaultGridView() {
     setActiveCategory("All");
   }
 
+  function handleCategoryCreated(name: string) {
+    setPinnedCategories((previous) =>
+      previous.some((item) => item.toLowerCase() === name.toLowerCase())
+        ? previous
+        : [...previous, name],
+    );
+    arrivalToken.current += 1;
+    setArrivingCategory({ name, token: arrivalToken.current });
+    setCategoryAnnouncement(`Added category "${name}"`);
+  }
+
+  function handleCategoryRenamed(previousName: string, nextName: string) {
+    const previousKey = previousName.toLowerCase();
+    setPinnedCategories((previous) =>
+      previous.map((item) =>
+        item.toLowerCase() === previousKey ? nextName : item,
+      ),
+    );
+    setArrivingCategory((previous) =>
+      previous && previous.name.toLowerCase() === previousKey
+        ? { ...previous, name: nextName }
+        : previous,
+    );
+    setCategoryAnnouncement((previous) =>
+      previous === `Added category "${previousName}"` ? "" : previous,
+    );
+  }
+
+  function handleCategoryDeleted(name: string) {
+    const key = name.toLowerCase();
+    setPinnedCategories((previous) =>
+      previous.filter((item) => item.toLowerCase() !== key),
+    );
+    setArrivingCategory((previous) =>
+      previous && previous.name.toLowerCase() === key ? null : previous,
+    );
+    setCategoryAnnouncement((previous) =>
+      previous === `Added category "${name}"` ? "" : previous,
+    );
+  }
+
   return (
     <>
       <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pt-4 pb-8 flex items-center gap-6 min-w-0">
-        <div className="relative min-w-0 overflow-hidden">
+        <div className="relative min-w-0 overflow-hidden py-2 -my-2 px-2 -mx-2">
           <Tabs
             value={effectiveCategory}
             onValueChange={(value) => setActiveCategory(value ?? "All")}
@@ -88,20 +174,34 @@ export function VaultGridView() {
               ref={tabsListRef}
               onScroll={updateScrollFade}
               aria-label="Categories"
-              className="flex items-center gap-7 overflow-x-auto whitespace-nowrap border-0 bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex items-center gap-7 overflow-x-auto whitespace-nowrap border-0 bg-transparent py-2 -my-2 px-2 -mx-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {categoryTabs.map((tab) => (
-                <TabsTab
-                  key={tab.name}
-                  value={tab.name}
-                  className="group h-auto mb-0 bg-transparent border-0 p-0 inline-flex items-baseline gap-1.5 text-[14px] font-medium text-ink-secondary hover:text-ink data-selected:font-semibold data-selected:text-ink transition-colors cursor-pointer shrink-0"
-                >
-                  <span>{tab.name}</span>
-                  <span className="tabular-nums text-[14px] text-ink-secondary group-data-selected:text-accent">
-                    {tab.count}
-                  </span>
-                </TabsTab>
-              ))}
+              {categoryTabs.map((tab) => {
+                const isArriving =
+                  arrivingCategory !== null &&
+                  arrivingCategory.name.toLowerCase() === tab.name.toLowerCase();
+                return (
+                  <TabsTab
+                    key={tab.name}
+                    value={tab.name}
+                    ref={(node) => {
+                      const key = tab.name.toLowerCase();
+                      if (node) tabRefs.current.set(key, node);
+                      else tabRefs.current.delete(key);
+                    }}
+                    data-arriving={isArriving ? "" : undefined}
+                    className={cn(
+                      "group h-auto mb-0 bg-transparent border-0 p-0 inline-flex items-baseline gap-1.5 text-[14px] font-medium text-ink-secondary hover:text-ink data-selected:font-semibold data-selected:text-ink transition-colors cursor-pointer shrink-0",
+                      isArriving && "vault-tab-arriving",
+                    )}
+                  >
+                    <span>{tab.name}</span>
+                    <span className="tabular-nums text-[14px] text-ink-secondary group-data-selected:text-accent">
+                      {tab.count}
+                    </span>
+                  </TabsTab>
+                );
+              })}
             </TabsList>
           </Tabs>
           {canScrollRight ? (
@@ -110,6 +210,9 @@ export function VaultGridView() {
               className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-[linear-gradient(to_left,var(--color-canvas)_15%,transparent)]"
             />
           ) : null}
+          <div role="status" aria-live="polite" className="sr-only">
+            {categoryAnnouncement}
+          </div>
         </div>
 
         <NewCategoryPopover
@@ -119,6 +222,9 @@ export function VaultGridView() {
           onRenameCategory={renameCategory}
           onDeleteCategory={deleteCategory}
           onSelectCategory={setActiveCategory}
+          onCategoryCreated={handleCategoryCreated}
+          onCategoryRenamed={handleCategoryRenamed}
+          onCategoryDeleted={handleCategoryDeleted}
         />
       </div>
 

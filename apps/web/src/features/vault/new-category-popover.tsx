@@ -24,6 +24,9 @@ export interface NewCategoryPopoverProps {
   onRenameCategory: (id: string, name: string) => Promise<CategoryRecord>;
   onDeleteCategory: (id: string) => Promise<void>;
   onSelectCategory: (name: string) => void;
+  onCategoryCreated?: (name: string) => void;
+  onCategoryRenamed?: (previousName: string, nextName: string) => void;
+  onCategoryDeleted?: (name: string) => void;
 }
 
 interface DeleteTarget {
@@ -39,6 +42,9 @@ export function NewCategoryPopover({
   onRenameCategory,
   onDeleteCategory,
   onSelectCategory,
+  onCategoryCreated,
+  onCategoryRenamed,
+  onCategoryDeleted,
 }: NewCategoryPopoverProps) {
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState("");
@@ -102,7 +108,7 @@ export function NewCategoryPopover({
     setErrorMessage(null);
     try {
       const created = await onCreateCategory(normalizedDraft);
-      onSelectCategory(created);
+      onCategoryCreated?.(created);
       resetDraft();
       setOpen(false);
     } catch (error) {
@@ -156,6 +162,7 @@ export function NewCategoryPopover({
       if (activeCategory.toLowerCase() === category.name.toLowerCase()) {
         onSelectCategory(updated.name);
       }
+      onCategoryRenamed?.(category.name, updated.name);
       cancelEdit();
     } catch (error) {
       setEditError(
@@ -175,6 +182,7 @@ export function NewCategoryPopover({
       if (activeCategory.toLowerCase() === target.name.toLowerCase()) {
         onSelectCategory("All");
       }
+      onCategoryDeleted?.(target.name);
     } catch (error) {
       setDeleteError(
         error instanceof Error ? error.message : "Failed to delete category",

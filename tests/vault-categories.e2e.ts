@@ -27,6 +27,46 @@ test.describe('vault categories', { session: 'user' }, () => {
     await expect(categoryTab).toBeVisible();
   });
 
+  test('pins a newly created category when six already exist without leaving All', async ({
+    agent,
+    app,
+    e2eData,
+    screen,
+  }) => {
+    const stamp = Date.now();
+    const libraryName = `E2E Stay Lib ${stamp}`;
+    const createdName = `ZZZ Pin ${stamp}`;
+
+    for (let i = 1; i <= 6; i += 1) {
+      await e2eData.seedCategory({ name: `E2E Slot ${i} ${stamp}` });
+    }
+    await e2eData.seedLibrary({
+      name: libraryName,
+      url: `https://example.com/stay-${stamp}`,
+      domain: 'example.com',
+      pricing: 'free',
+    });
+    e2eData.trackCategoryName(createdName);
+
+    const categoryTab = screen.getByRole(
+      'tab',
+      new RegExp(`^${createdName}\\b`),
+    );
+
+    await app.open('/vault');
+    await screen.getByRole('heading', libraryName).waitFor();
+
+    await agent.act(
+      'Click the "New category" button next to the category tabs, enter {name} into the "Category name" input, click "Create", and stop once the new category tab appears.',
+      { params: { name: unique(createdName) } },
+    );
+
+    await expect(screen.getByRole('tab', /^All\b/)).toBeSelected();
+    await expect(categoryTab).toBeVisible();
+    await expect(categoryTab).not.toBeSelected();
+    await expect(screen.getByRole('heading', libraryName)).toBeVisible();
+  });
+
   test('renames the second category inline and leaves the first unchanged', async ({
     agent,
     app,

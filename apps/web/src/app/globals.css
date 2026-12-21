@@ -31,6 +31,8 @@
   --radius-dialog: 24px;
   --radius-sheet: 32px;
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   --ui-background: var(--canvas);
   --ui-foreground: var(--ink);
   --ui-muted: var(--surface);
@@ -139,6 +141,64 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Newly created category tab arrival: entrance + one-shot highlight wash. */
+@keyframes vault-tab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vault-tab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vault-tab-wash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.vault-tab-arriving {
+  position: relative;
+  isolation: isolate;
+  animation: vault-tab-enter 200ms var(--ease-out);
+}
+
+.vault-tab-arriving::before {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+  z-index: -1;
+  border-radius: var(--radius-control);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  opacity: 1;
+  pointer-events: none;
+  animation: vault-tab-wash 1200ms var(--ease-out) 220ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-tab-arriving {
+    animation: vault-tab-fade 180ms ease;
+  }
+
+  .vault-tab-arriving::before {
+    animation: vault-tab-wash 900ms ease 180ms forwards;
+  }
 }
 
 /* Override ui-sdk web.css shorthand `transition: filter 0s linear 0.3s`, which leaks a 300ms delay into Tailwind transition-colors on hover. Remove once https://github.com/vercel-labs/ui/issues/2354 is fixed upstream. */
