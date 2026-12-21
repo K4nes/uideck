@@ -26,9 +26,11 @@ import { ChangeCollectionPopover } from "@/features/collections/change-collectio
 import { cn } from "@/shared/lib/cn";
 import { ConfirmDeleteDialog } from "@/shared/ui/confirm-delete-dialog";
 import { CategoryTokenInput } from "./category-token-input";
+import { ChangeCategoriesPopover } from "./change-categories-popover";
 import { useDeckStore } from "./deck-store";
 import {
   collectCategorySuggestions,
+  formatCategorySummaryLabel,
   formatCollectionSummaryLabel,
 } from "./vault-filters";
 
@@ -45,6 +47,8 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
 
   const [mode, setMode] = React.useState<"view" | "edit">("view");
   const [isCollectionPopoverOpen, setCollectionPopoverOpen] =
+    React.useState(false);
+  const [isCategoriesPopoverOpen, setCategoriesPopoverOpen] =
     React.useState(false);
   const [isDeleteOpen, setDeleteOpen] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -67,6 +71,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
     setDraftNote(library.personalNote ?? "");
     setSaveError(null);
     setCollectionPopoverOpen(false);
+    setCategoriesPopoverOpen(false);
     setMode("edit");
   }
 
@@ -101,6 +106,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
     if (action === "edit") {
       startEdit();
     } else if (action === "collection") {
+      setCategoriesPopoverOpen(false);
       setCollectionPopoverOpen(true);
     } else if (action === "delete") {
       setDeleteOpen(true);
@@ -204,18 +210,34 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
             )}
           </div>
 
-          <div className="grid grid-cols-[120px_1fr] gap-x-4 text-[14px] items-center">
+          <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-4 text-[14px] items-center">
             <span className="text-ink-secondary">Collection</span>
             <div className="min-w-0">
               <ChangeCollectionPopover
                 libraryId={library.id}
                 selectedCollectionIds={library.collectionIds}
                 open={isCollectionPopoverOpen}
-                onOpenChange={setCollectionPopoverOpen}
+                onOpenChange={(next) => {
+                  if (next) setCategoriesPopoverOpen(false);
+                  setCollectionPopoverOpen(next);
+                }}
                 triggerLabel={formatCollectionSummaryLabel(
                   library.collectionIds,
                   collections,
                 )}
+              />
+            </div>
+            <span className="text-ink-secondary">Categories</span>
+            <div className="min-w-0">
+              <ChangeCategoriesPopover
+                libraryId={library.id}
+                selectedCategories={library.categories}
+                open={isCategoriesPopoverOpen}
+                onOpenChange={(next) => {
+                  if (next) setCollectionPopoverOpen(false);
+                  setCategoriesPopoverOpen(next);
+                }}
+                triggerLabel={formatCategorySummaryLabel(library.categories)}
               />
             </div>
           </div>

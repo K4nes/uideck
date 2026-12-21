@@ -129,6 +129,18 @@ export function formatCollectionSummaryLabel(
   return `${matched[0]!.name}, +${matched.length - 1}`;
 }
 
+export function formatCategorySummaryLabel(
+  categories: readonly string[],
+): string {
+  const matched = categories
+    .map((category) => category.trim())
+    .filter((category) => category.length > 0);
+
+  if (matched.length === 0) return "None";
+  if (matched.length === 1) return matched[0]!;
+  return `${matched[0]!}, +${matched.length - 1}`;
+}
+
 export function getCollectionSummaries(
   collections: readonly Collection[],
   libraries: readonly LibraryWithCollections[],
