@@ -1,16 +1,27 @@
-<div align="center">
+<p align="center">
+  <img src="assets/icon.svg" alt="UIDeck" width="56" height="56" />
+  <h1>UIDeck</h1>
+  <strong>Turn scattered UI library bookmarks into a visual, filterable personal deck — captured in one click.</strong>
+</p>
 
-<img src="assets/icon.svg" alt="UIDeck" width="44" height="44" />
+<p align="center">
+  <a href="https://uideck.itsandika.my.id"><img src="https://img.shields.io/badge/Live-App-1b4332?style=flat" alt="Live App" /></a>
+  <a href="https://github.com/K4nes/uideck-extension/releases"><img src="https://img.shields.io/badge/Extension-v0.1.0-111216?style=flat&logo=googlechrome&logoColor=white" alt="Extension" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-All%20Rights%20Reserved-e63946?style=flat" alt="All Rights Reserved" /></a>
+</p>
 
-# UIDeck
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#capture-flow">Capture Flow</a> ·
+  <a href="#tech-stack">Tech Stack</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#chrome-extension">Extension</a> ·
+  <a href="#documentation">Docs</a>
+</p>
 
-Turn scattered UI library bookmarks into a visual, filterable personal deck — captured in one click.
-
-[Live App](https://uideck.itsandika.my.id) · [Extension Releases](https://github.com/K4nes/uideck-extension) · [DESIGN.md](./DESIGN.md) · [docs/](./docs/)
-
-</div>
-
-![UIDeck landing page](assets/landing-preview.png)
+<p align="center">
+  <img src="assets/landing-preview.png" alt="UIDeck landing page" width="100%" />
+</p>
 
 ## What is UIDeck?
 
@@ -19,13 +30,25 @@ Developers discover UI component libraries constantly, then end up with dozens o
 ## Features
 
 - **Visual Vault grid** — `16:10` homepage screenshots with hairline framing, text-only names, and dedicated Empty and Indexing states.
-- **1-click Chrome Extension capture** — grabs the above-the-fold screenshot plus page metadata straight from the active tab. Connects in one click through a `UIDECK_PING` handshake with a pinned unpacked extension ID, backed by scoped personal tokens.
+- **1-click Chrome Extension capture** — grabs the above-the-fold screenshot plus page metadata straight from the active tab, over a `UIDECK_PING` handshake with a pinned extension ID.
 - **Manual categories** — create categories from the quiet `+` popover in the Vault category bar; capture and edit pick from existing categories only, so saving stays one step.
 - **Collections** — group libraries into collections with a Private / Public toggle and a live shareable URL preview.
 - **Shareable public shelves** — read-only `/u/:username/:slug` pages that never expose notes, emails, or internal metadata.
-- **Non-AI metadata crawl** — deterministic `cheerio` DOM heuristics index keywords and stack hints from public library pages. No LLM pipeline. Optional self-hosted screenshot service for URL captures.
+- **Non-AI metadata crawl** — deterministic `cheerio` DOM heuristics index keywords and stack hints from public library pages. No LLM pipeline.
 - **Graphite Dark & Gallery Light** — two complete themes with zero reload flash, restored before first paint.
 - **Google OAuth & passwordless Magic Link** — sign in with Google or an emailed magic link. No passwords.
+
+## Capture Flow
+
+```mermaid
+flowchart LR
+    Ext["Chrome Extension\n(active tab)"] -- "UIDECK_PING handshake\n+ scoped token" --> Web["UIDeck Web\nNext.js API"]
+    Web -- "page URL + metadata" --> Shot["Screenshot\nself-hosted Playwright\n(fallback: Microlink)"]
+    Web -- "keywords + stack hints\n(cheerio, deterministic)" --> Db[("Supabase\nPostgres + RLS")]
+    Db -- "read-only, no notes/emails" --> Shelf["Public shelf\n/u/:username/:slug"]
+```
+
+The extension never talks to Supabase directly — every write goes through the web app's API using a scoped personal token (`capture:write`, `collections:read`), and public shelves are served by a read-only RPC.
 
 ## Tech Stack
 
@@ -87,13 +110,21 @@ pnpm install
 
 ### 2. Configure environment
 
-Copy the example file and fill in your own Supabase keys:
-
 ```bash
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-Required variables are documented inline in `apps/web/.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_APP_URL`). `SCREENSHOT_API_URL`, `SCREENSHOT_API_KEY`, and `NEXT_PUBLIC_EXTENSION_ID` are optional. Never commit `.env.local`.
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | — | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | — | Supabase publishable (anon) key |
+| `SUPABASE_SECRET_KEY` | Yes | — | Server-only Supabase secret key |
+| `NEXT_PUBLIC_APP_URL` | Yes | — | Public app URL for auth redirects and shelf links |
+| `SCREENSHOT_API_URL` | No | Microlink | Self-hosted screenshot service endpoint |
+| `SCREENSHOT_API_KEY` | No | — | Auth key for the self-hosted screenshot service |
+| `NEXT_PUBLIC_EXTENSION_ID` | No | — | Pinned extension ID for the one-click connect handshake |
+
+Never commit `.env.local`.
 
 ### 3. Apply Supabase migrations
 
@@ -107,9 +138,9 @@ pnpm dev
 
 The app runs at `http://localhost:3000`.
 
-### 5. Optional: run the screenshot service
+### 5. Optional: self-host the screenshot service
 
-Without it, URL captures fall back to Microlink. To self-host instead:
+Skipped by default — URL captures fall back to Microlink. To self-host instead:
 
 ```bash
 cd services/screenshot
@@ -117,7 +148,7 @@ cp .env.example .env        # set SCREENSHOT_API_KEY
 docker compose up -d --build
 ```
 
-Then point `SCREENSHOT_API_URL` and `SCREENSHOT_API_KEY` in `apps/web/.env.local` at the service. Full instructions are in [services/screenshot/README.md](./services/screenshot/README.md).
+Point `SCREENSHOT_API_URL` and `SCREENSHOT_API_KEY` in `apps/web/.env.local` at the service. Full instructions are in [services/screenshot/README.md](./services/screenshot/README.md).
 
 ### 6. Build and load the Chrome extension
 
@@ -131,18 +162,18 @@ Load the built folder as an unpacked extension from `chrome://extensions` with D
 
 UIDeck verifies features with static checks and end-to-end journeys — there are no unit tests.
 
-```bash
-pnpm typecheck        # pnpm -r typecheck across web, extension, and shared
-pnpm lint             # ESLint for apps/web
-pnpm build            # Next.js production build
-pnpm exec e2e run     # E2E suite (same as pnpm test:e2e)
-```
+| Command | Description |
+|---|---|
+| `pnpm typecheck` | Type-check web, extension, and shared (`pnpm -r typecheck`) |
+| `pnpm lint` | ESLint for `apps/web` |
+| `pnpm build` | Next.js production build |
+| `pnpm exec e2e run` | E2E suite (same as `pnpm test:e2e`) |
 
 E2E specs live in `tests/` and are configured by `e2e.config.ts`. Read `.agents/skills/e2e/SKILL.md` before writing or running one.
 
 ## Chrome Extension
 
-The extension ships as a free unpacked build. Download the latest `.zip` from the [uideck-extension releases page](https://github.com/K4nes/uideck-extension) (`v0.1.0` and newer), unzip it into a permanent folder, and load it unpacked.
+The extension ships as a free unpacked build — it is not on the Chrome Web Store yet (which requires a registration fee). Download the latest `.zip` from the [uideck-extension releases page](https://github.com/K4nes/uideck-extension) (`v0.1.0` and newer), unzip it into a permanent folder, and load it unpacked.
 
 The manifest pins the extension ID to `lkmokbkkcljiemdfbfpenakphagjalaa` through a public `manifest.key`, so every unpacked install keeps the same ID and one-click connect keeps working across updates. Your token is stored only in `chrome.storage.local` and can be revoked from UIDeck at any time.
 
@@ -157,6 +188,10 @@ The manifest pins the extension ID to `lkmokbkkcljiemdfbfpenakphagjalaa` through
 | [docs/DESIGN_CONTEXT.md](./docs/DESIGN_CONTEXT.md) | Full design history: locked decisions, canvas frame map, and research notes. |
 | [apps/extension/README.md](./apps/extension/README.md) | Extension install, connect, update, and pinned-ID notes. |
 | [LICENSE](./LICENSE) | Proprietary license: all rights reserved, buildathon evaluation only. |
+
+## Contributing
+
+PRs welcome. Run `pnpm typecheck && pnpm lint` before opening one.
 
 ## License
 
