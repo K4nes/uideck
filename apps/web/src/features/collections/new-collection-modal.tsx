@@ -174,7 +174,7 @@ export function NewCollectionModal() {
   return (
     <Dialog open={isNewCollectionOpen} onOpenChange={setNewCollectionOpen}>
       <DialogBackdrop className="fixed inset-0 bg-scrim transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none" />
-      <DialogContent className="fixed top-1/2 left-1/2 m-0 flex w-[calc(100vw-32px)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-7 rounded-dialog border border-hairline-strong bg-canvas p-7 text-ink outline-none transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none">
+      <DialogContent className="fixed top-1/2 left-1/2 m-0 flex w-[calc(100vw-32px)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-7 rounded-dialog border border-hairline-strong bg-canvas max-h-[calc(100dvh-32px)] overflow-y-auto p-5 text-ink outline-none sm:p-7 transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none">
         <NewCollectionForm
           collections={collections}
           username={profile.username}

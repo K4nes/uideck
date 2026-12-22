@@ -117,12 +117,12 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
     <DialogContent
       className={cn(
         "fixed top-4 right-4 bottom-4 left-auto sm:top-6 sm:right-6 sm:bottom-6 h-auto max-h-none m-0 w-[calc(100vw-32px)] max-w-[480px] rounded-sheet bg-canvas border border-hairline-strong text-ink outline-none overflow-y-auto flex flex-col transition-[opacity,transform,translate] duration-200 data-starting-style:translate-x-4 data-starting-style:opacity-0 data-ending-style:translate-x-4 data-ending-style:opacity-0 motion-reduce:transition-none",
-        mode === "view" ? "p-7 sm:p-9 gap-8" : "px-7 py-7 sm:px-8 gap-5",
+        mode === "view" ? "p-5 sm:p-9 gap-6 sm:gap-8" : "px-5 py-5 sm:px-8 gap-5",
       )}
     >
       {mode === "view" ? (
         <>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex flex-col gap-1 min-w-0">
               <DialogTitle className="text-[18px] font-bold tracking-[-0.02em] text-ink truncate">
                 {library.name}
@@ -136,7 +136,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
                 href={library.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center rounded-control bg-accent-solid px-4 text-[14px] font-medium text-accent-foreground hover:opacity-90"
+                className="inline-flex h-9 items-center justify-center rounded-control bg-accent-solid px-3 text-[14px] font-medium text-accent-foreground no-underline hover:opacity-90 sm:px-4"
               >
                 Open
               </a>
@@ -210,7 +210,7 @@ function LibraryDetailContent({ library }: { library: LibraryWithCollections }) 
             )}
           </div>
 
-          <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-4 text-[14px] items-center">
+          <div className="grid grid-cols-[96px_1fr] gap-x-4 gap-y-4 text-[14px] items-center sm:grid-cols-[120px_1fr]">
             <span className="text-ink-secondary">Collection</span>
             <div className="min-w-0">
               <ChangeCollectionPopover

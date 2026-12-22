@@ -82,7 +82,7 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
 
   if (!collection) {
     return (
-      <div className="mx-auto flex min-h-[58vh] max-w-[1440px] flex-col items-center justify-center gap-4 px-6 lg:px-12">
+      <div className="mx-auto flex min-h-[58vh] max-w-[1440px] flex-col items-center justify-center gap-4 px-4 sm:px-6 lg:px-12">
         <p className="text-[16px] font-medium text-ink-secondary">
           Collection not found
         </p>
@@ -99,7 +99,7 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
 
   return (
     <>
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 pt-4 pb-8 lg:px-12">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 pt-4 pb-8 sm:px-6 lg:px-12">
         <div className="flex min-w-0 items-center gap-4">
           <Link
             href="/vault/collections"
@@ -111,7 +111,7 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
           <h1 className="truncate text-[18px] font-bold tracking-[-0.02em] text-ink">
             {collection.name}
           </h1>
-          <span className="text-[14px] font-medium text-accent tabular-nums">
+          <span className="shrink-0 text-[14px] font-medium text-accent tabular-nums">
             {collectionLibraries.length}
           </span>
         </div>
@@ -180,7 +180,7 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-6 pb-12 lg:px-12">
+      <div className="mx-auto max-w-[1440px] px-4 pb-12 sm:px-6 lg:px-12">
         {collectionLibraries.length === 0 ? (
           <div className="flex min-h-[58vh] flex-col items-center justify-center gap-6">
             <div className="flex size-14 items-center justify-center rounded-card border border-hairline bg-tint">
@@ -198,7 +198,7 @@ export function CollectionDetailView({ slug }: CollectionDetailViewProps) {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-9 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 sm:gap-9 lg:grid-cols-3">
             {collectionLibraries.map((library, index) => (
               <LibraryCard
                 key={library.id}

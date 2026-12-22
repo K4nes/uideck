@@ -153,7 +153,7 @@ function ExtensionPopup({
   return (
     <div
       className={cn(
-        "flex w-[308px] flex-col gap-2.5 rounded-dialog border border-hairline-strong bg-canvas p-4",
+        "flex w-full max-w-[264px] flex-col gap-2.5 rounded-dialog border border-hairline-strong bg-canvas p-4",
         className,
       )}
     >
@@ -233,7 +233,7 @@ function ExtensionPopup({
 
 function CaptureStage() {
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-dialog border border-hairline-strong bg-canvas">
+    <div className="relative flex w-full justify-end overflow-hidden rounded-dialog border border-hairline-strong bg-canvas p-4 lg:block lg:h-full lg:p-0">
       <Image
         src="/images/samples/react-bits.avif"
         alt=""
@@ -242,11 +242,10 @@ function CaptureStage() {
         sizes="(min-width: 1024px) 760px, 100vw"
         className="object-cover object-top opacity-[0.85]"
       />
-      <div className="absolute inset-x-4 top-4 flex justify-end sm:inset-x-auto sm:right-5 sm:top-5">
+      <div className="relative z-10 flex w-full justify-end lg:absolute lg:inset-x-auto lg:right-5 lg:top-5 lg:w-auto">
         <ExtensionPopup
           hideHeaderBelowLg
-          // Scaled below lg so the taller popup clears the 460px/540px stages.
-          className="w-[264px] origin-top-right scale-[0.94] gap-2 p-2.5 sm:p-3 lg:scale-100"
+          className="gap-2 p-2.5 sm:p-3"
         />
       </div>
     </div>
@@ -255,8 +254,8 @@ function CaptureStage() {
 
 function TaggingStage() {
   return (
-    <div className="flex h-full w-full items-center justify-center">
-      <div className="flex max-h-full w-full max-w-[440px] flex-col gap-4 rounded-sheet border border-hairline-strong bg-canvas p-5 sm:gap-5 sm:p-7">
+    <div className="flex w-full items-center justify-center lg:h-full">
+      <div className="flex max-h-full w-full max-w-[440px] flex-col gap-4 rounded-sheet border border-hairline-strong bg-canvas p-4 sm:gap-5 sm:p-7">
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-0.5">
             <h3 className="truncate text-[18px] font-bold tracking-[-0.02em] text-ink">
@@ -293,7 +292,7 @@ function TaggingStage() {
             className="object-cover object-top"
           />
         </div>
-        <div className="grid grid-cols-[120px_1fr] items-center gap-x-4 gap-y-3 text-[14px]">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 text-[14px] sm:grid-cols-[120px_1fr]">
           <span className="text-ink-secondary">Collection</span>
           <span className="inline-flex items-center gap-1.5 font-medium text-accent">
             <span>Hero &amp; Shaders</span>
@@ -315,8 +314,8 @@ function TaggingStage() {
 
 function ShelvesStage() {
   return (
-    <div className="flex h-full w-full items-center justify-center">
-      <div className="grid w-full max-w-[740px] grid-cols-2 gap-6 sm:gap-9">
+    <div className="flex w-full items-center justify-center lg:h-full">
+      <div className="grid w-full max-w-[740px] grid-cols-2 gap-3 sm:gap-6 lg:gap-9">
         {SHELVES.map((shelf) => (
           <div key={shelf.name} className="flex flex-col gap-4">
             <div className="grid aspect-[16/10] w-full grid-cols-[1.45fr_1fr] gap-1 overflow-hidden rounded-card border border-hairline bg-tint">
@@ -351,7 +350,7 @@ function ShelvesStage() {
               </div>
             </div>
             <div className="flex items-center justify-between gap-4 px-1">
-              <span className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
+              <span className="truncate text-[13px] font-semibold tracking-[-0.015em] text-ink sm:text-[16px]">
                 {shelf.name}
               </span>
               <span className="inline-flex shrink-0 items-center gap-1.5">
@@ -362,7 +361,7 @@ function ShelvesStage() {
                     className="text-accent"
                   />
                 ) : null}
-                <span className="text-[14px] text-ink-secondary tabular-nums">
+                <span className="text-[13px] text-ink-secondary tabular-nums sm:text-[14px]">
                   {shelf.count}
                 </span>
               </span>
@@ -389,33 +388,58 @@ function ShelvesStage() {
 
 function PublicShelfStage() {
   return (
-    <div className="flex h-full w-full items-center justify-center">
-      <div className="flex w-full max-w-[700px] flex-col gap-6 rounded-dialog border border-hairline-strong bg-canvas p-6 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-3">
-            <h3 className="text-[22px] font-bold tracking-[-0.03em] text-ink sm:text-[24px]">
+    <div className="flex w-full items-center justify-center lg:h-full">
+      <div className="flex w-full max-w-[700px] flex-col gap-4 rounded-dialog border border-hairline-strong bg-surface p-4 sm:gap-6 sm:bg-canvas sm:p-7">
+        <div className="flex min-w-0 items-center gap-1.5 font-mono text-[12px] text-ink-secondary">
+          <Globe
+            size={13}
+            aria-hidden="true"
+            className="shrink-0 text-accent"
+          />
+          <span className="truncate">uideck.app/u/kanes/saas-starter</span>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="flex min-w-0 items-baseline gap-3">
+            <h3 className="truncate text-[18px] font-bold tracking-[-0.03em] text-ink sm:text-[24px]">
               SaaS Starter
             </h3>
-            <span className="text-[13px] text-ink-secondary">kanes</span>
+            <span className="text-[13px] font-semibold text-accent tabular-nums">
+              {PUBLIC_LIBRARIES.length}
+            </span>
           </div>
-          <span className="rounded-control border border-hairline bg-surface px-2.5 py-1 font-mono text-[12px] text-ink-secondary">
-            uideck.app/u/kanes/saas-starter
+          <span className="shrink-0 text-[13px] text-ink-secondary">
+            @kanes
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-5 sm:gap-6">
-          {PUBLIC_LIBRARIES.map((library) => (
-            <div key={library.name} className="flex flex-col gap-3">
+        {/* Below sm: hero card plus a 2-up gallery so screenshots stay readable. */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-6">
+          {PUBLIC_LIBRARIES.map((library, index) => (
+            <div
+              key={library.name}
+              className={cn(
+                "flex flex-col gap-3",
+                index === 0 && "col-span-2 sm:col-span-1",
+                index === 3 && "hidden sm:flex",
+              )}
+            >
               <div className="relative aspect-[16/10] overflow-hidden rounded-card border border-hairline bg-tint">
                 <Image
                   src={library.screenshot}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 310px, 45vw"
+                  sizes="(min-width: 1024px) 310px, (min-width: 640px) 45vw, 90vw"
                   className="object-cover object-top"
                 />
               </div>
               <div className="px-1">
-                <span className="block truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                <span
+                  className={cn(
+                    "block truncate tracking-[-0.015em] sm:text-[16px] sm:font-semibold sm:text-ink",
+                    index === 0
+                      ? "text-[14px] font-semibold text-ink"
+                      : "text-[13px] font-medium text-ink-secondary",
+                  )}
+                >
                   {library.name}
                 </span>
               </div>
@@ -546,9 +570,9 @@ function FeatureScrollShowcase() {
     <section
       id="features"
       ref={sectionRef}
-      className="mx-auto mt-36 max-w-[1344px] px-6 md:px-12 lg:h-[300vh]"
+      className="mx-auto mt-20 max-w-[1344px] px-4 sm:px-6 md:px-12 lg:mt-36 lg:h-[300vh]"
     >
-      <div className="lg:sticky lg:top-20 lg:flex lg:h-[calc(100dvh-80px)] lg:items-center">
+      <div className="hidden lg:sticky lg:top-20 lg:flex lg:h-[calc(100dvh-80px)] lg:items-center">
         <Tabs
           value={activeFeature.value}
           onValueChange={handleTabChange}
@@ -608,6 +632,31 @@ function FeatureScrollShowcase() {
           </div>
         </Tabs>
       </div>
+
+      <div className="flex flex-col gap-12 lg:hidden">
+        {FEATURES.map((feature, index) => {
+          const Stage = STAGES[feature.value];
+          return (
+            <article
+              key={feature.value}
+              className={cn(
+                "flex flex-col gap-5",
+                index > 0 && "border-t border-hairline pt-10",
+              )}
+            >
+              <div className="flex flex-col gap-2">
+                <h3 className="text-[20px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
+                  {feature.title}
+                </h3>
+                <p className="text-[14px] leading-[1.55] text-ink-secondary">
+                  {feature.description}
+                </p>
+              </div>
+              <Stage />
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -635,24 +684,24 @@ export function LandingPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <header className="sticky top-0 z-30 h-20 bg-canvas/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-20 max-w-[1344px] items-center justify-between px-6 md:px-12">
+        <div className="mx-auto flex h-20 max-w-[1344px] items-center justify-between px-4 sm:px-6 md:px-12">
           <Link
             href="/"
             className={cn(
-              "inline-flex items-center gap-2 rounded-control text-[18px] font-bold tracking-[-0.02em] text-ink",
+              "inline-flex shrink-0 items-center gap-2 rounded-control text-[18px] font-bold tracking-[-0.02em] text-ink no-underline",
               focusRing,
             )}
           >
             <BrandMark />
             UIDeck
           </Link>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-3 sm:gap-5">
             <Link
               href="/login"
               tabIndex={showHeaderCta ? 0 : -1}
               aria-hidden={!showHeaderCta}
               className={cn(
-                "inline-flex h-9 items-center rounded-control bg-accent-solid px-4 text-[14px] font-medium text-accent-foreground transition-[opacity,translate,background-color] duration-200 hover:bg-accent-solid/90 motion-reduce:transition-none",
+                "inline-flex h-9 items-center whitespace-nowrap rounded-control bg-accent-solid px-3 text-[14px] font-medium text-accent-foreground no-underline transition-[opacity,translate,background-color] duration-200 hover:bg-accent-solid/90 motion-reduce:transition-none sm:px-4",
                 focusRing,
                 showHeaderCta
                   ? "translate-y-0 opacity-100"
@@ -664,8 +713,9 @@ export function LandingPage() {
             <Link
               href="/login"
               className={cn(
-                "rounded-control text-[14px] font-medium text-ink-secondary transition-colors hover:text-ink",
+                "rounded-control text-[14px] font-medium text-ink-secondary no-underline transition-colors hover:text-ink",
                 focusRing,
+                showHeaderCta && "max-sm:hidden",
               )}
             >
               Sign in
@@ -676,7 +726,7 @@ export function LandingPage() {
 
       <main className="flex-1">
         <section className="mx-auto max-w-[1344px] px-6 pt-16 md:px-12">
-          <h1 className="max-w-[920px] text-[40px] font-bold leading-[1.06] tracking-[-0.04em] sm:text-[52px] lg:text-[60px]">
+          <h1 className="max-w-[920px] text-[32px] font-bold leading-[1.06] tracking-[-0.04em] min-[380px]:text-[40px] sm:text-[52px] lg:text-[60px]">
             <span className="block text-ink">Every UI library you find.</span>{" "}
             <span className="block text-ink-secondary">
               Clipped in one click, kept visual forever.
@@ -689,7 +739,7 @@ export function LandingPage() {
             <Link
               href="/login"
               className={cn(
-                "inline-flex h-11 items-center rounded-input bg-accent-solid px-6 text-[16px] font-medium text-accent-foreground transition-colors hover:bg-accent-solid/90",
+                "inline-flex h-11 items-center rounded-input bg-accent-solid px-6 text-[16px] font-medium text-accent-foreground no-underline transition-colors hover:bg-accent-solid/90",
                 focusRing,
               )}
             >
@@ -700,7 +750,7 @@ export function LandingPage() {
               target="_blank"
               rel="noreferrer"
               className={cn(
-                "inline-flex h-11 items-center gap-1.5 rounded-control text-[16px] font-medium text-ink-secondary transition-colors hover:text-ink",
+                "inline-flex h-11 items-center gap-1.5 rounded-control text-[16px] font-medium text-ink-secondary no-underline transition-colors hover:text-ink",
                 focusRing,
               )}
             >
@@ -710,7 +760,7 @@ export function LandingPage() {
           </div>
 
           <div className="relative mt-14">
-            <div className="max-w-[1184px] rounded-dialog border border-hairline-strong bg-canvas p-6 lg:p-8">
+            <div className="max-w-[1184px] rounded-dialog border border-hairline-strong bg-canvas p-4 sm:p-6 lg:p-8">
               <div className="flex flex-nowrap items-center justify-between gap-6">
                 <div className="flex min-w-0 items-center gap-6">
                   <div className="flex min-w-0 items-center gap-7 overflow-hidden whitespace-nowrap">
@@ -773,7 +823,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            <ExtensionPopup className="absolute bottom-0 right-0 z-10 hidden lg:flex lg:w-[276px] xl:w-[308px]" />
+            <ExtensionPopup className="absolute bottom-0 right-0 z-10 hidden lg:flex lg:w-[276px] lg:max-w-none xl:w-[308px]" />
           </div>
         </section>
 
@@ -790,7 +840,7 @@ export function LandingPage() {
             <Link
               href="/login"
               className={cn(
-                "inline-flex h-12 items-center rounded-input bg-accent-solid px-7 text-[16px] font-medium text-accent-foreground transition-colors hover:bg-accent-solid/90",
+                "inline-flex h-12 items-center rounded-input bg-accent-solid px-7 text-[16px] font-medium text-accent-foreground no-underline transition-colors hover:bg-accent-solid/90",
                 focusRing,
               )}
             >
@@ -799,7 +849,7 @@ export function LandingPage() {
             <Link
               href="/vault"
               className={cn(
-                "inline-flex h-12 items-center gap-1.5 rounded-control text-[16px] font-medium text-ink-secondary transition-colors hover:text-ink",
+                "inline-flex h-12 items-center gap-1.5 rounded-control text-[16px] font-medium text-ink-secondary no-underline transition-colors hover:text-ink",
                 focusRing,
               )}
             >
@@ -819,7 +869,7 @@ export function LandingPage() {
                 key={link.label}
                 href={link.href}
                 className={cn(
-                  "rounded-control transition-colors hover:text-ink",
+                  "rounded-control no-underline transition-colors hover:text-ink",
                   focusRing,
                 )}
               >

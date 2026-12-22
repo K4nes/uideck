@@ -58,7 +58,8 @@ export function ChangeCollectionPopover({
         side="bottom"
         align="start"
         sideOffset={8}
-        className="w-[272px] rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-1 shadow-none"
+        collisionPadding={16}
+        className="w-[min(272px,calc(100vw-32px))] rounded-card bg-surface border border-hairline-strong p-1.5 flex flex-col gap-1 shadow-none"
       >
         <PopoverTitle className="sr-only">Change collection</PopoverTitle>
         <div className="h-9 px-2.5 border-b border-hairline flex items-center gap-2 mb-0.5">

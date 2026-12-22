@@ -61,20 +61,21 @@ export function VaultTopbar() {
   }
 
   return (
-    <header className="h-20 w-full px-6 lg:px-12 flex items-center justify-between bg-canvas">
-      <div className="flex items-center gap-8">
+    <header className="h-20 w-full px-4 sm:px-6 lg:px-12 flex items-center justify-between bg-canvas">
+      <div className="flex items-center gap-3 min-[420px]:gap-5 sm:gap-8 min-w-0">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.025em] text-ink no-underline"
+          aria-label="UIDeck"
+          className="inline-flex shrink-0 items-center gap-2 text-[18px] font-bold tracking-[-0.025em] text-ink no-underline"
         >
           <BrandMark />
-          UIDeck
+          <span className="sr-only min-[420px]:not-sr-only">UIDeck</span>
         </Link>
-        <nav className="flex items-center gap-6">
+        <nav className="flex items-center gap-3 min-[420px]:gap-4 sm:gap-6 shrink-0">
           <Link
             href="/vault"
             aria-current={isVaultActive ? "page" : undefined}
-            className={`text-[14px] no-underline transition-colors ${
+            className={`py-2 whitespace-nowrap text-[14px] no-underline transition-colors ${
               isVaultActive
                 ? "font-semibold text-ink"
                 : "font-normal text-ink-secondary hover:text-ink"
@@ -85,7 +86,7 @@ export function VaultTopbar() {
           <Link
             href="/vault/collections"
             aria-current={isCollectionsActive ? "page" : undefined}
-            className={`text-[14px] no-underline transition-colors ${
+            className={`py-2 whitespace-nowrap text-[14px] no-underline transition-colors ${
               isCollectionsActive
                 ? "font-semibold text-ink"
                 : "font-normal text-ink-secondary hover:text-ink"
@@ -96,11 +97,11 @@ export function VaultTopbar() {
         </nav>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
           type="button"
           onClick={() => openAddUrlModal(null)}
-          className="h-9 px-4 rounded-control bg-accent-solid text-accent-foreground text-[14px] font-medium inline-flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer"
+          className="h-9 px-3 sm:px-4 shrink-0 whitespace-nowrap rounded-control bg-accent-solid text-accent-foreground text-[14px] font-medium inline-flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer"
         >
           Add
         </button>
@@ -108,7 +109,7 @@ export function VaultTopbar() {
         <Popover open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
           <PopoverTrigger
             aria-label="Account menu"
-            className="size-9 p-0 rounded-full bg-tint border border-hairline-strong flex items-center justify-center text-[14px] font-semibold text-ink hover:bg-surface cursor-pointer"
+            className="size-9 shrink-0 p-0 rounded-full bg-tint border border-hairline-strong flex items-center justify-center text-[14px] font-semibold text-ink hover:bg-surface cursor-pointer"
           >
             {avatarInitial}
           </PopoverTrigger>
@@ -116,7 +117,8 @@ export function VaultTopbar() {
             side="bottom"
             align="end"
             sideOffset={8}
-            className="w-[248px] max-w-none rounded-dialog bg-surface border border-hairline-strong p-3 flex flex-col gap-3 shadow-none"
+            collisionPadding={16}
+            className="w-[248px] max-w-[calc(100vw-32px)] rounded-dialog bg-surface border border-hairline-strong p-3 flex flex-col gap-3 shadow-none"
           >
             <PopoverTitle className="px-2 py-1 flex flex-col gap-0.5 font-normal min-w-0">
               <span className="truncate text-[14px] font-semibold text-ink">

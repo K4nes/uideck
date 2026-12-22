@@ -234,7 +234,7 @@ export function LoginSplitScreen({
 
   return (
     <main className="min-h-dvh w-full bg-surface dark:bg-[#0C0C0E] p-4 flex gap-4">
-      <section className="flex-1 min-h-[calc(100dvh-32px)] bg-canvas border border-hairline rounded-panel flex flex-col justify-between px-6 py-7 sm:px-9">
+      <section className="flex-1 min-h-[calc(100dvh-32px)] bg-canvas border border-hairline rounded-panel flex flex-col justify-between px-5 py-6 sm:px-9 sm:py-7">
         <div className="flex items-center justify-between">
           {step === "credentials" ? (
             <Link

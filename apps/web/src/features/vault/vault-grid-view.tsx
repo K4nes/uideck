@@ -163,7 +163,7 @@ export function VaultGridView() {
 
   return (
     <>
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pt-4 pb-8 flex items-center gap-6 min-w-0">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-4 pb-8 flex items-center gap-3 sm:gap-6 min-w-0">
         <div className="relative min-w-0 overflow-hidden py-2 -my-2 px-2 -mx-2">
           <Tabs
             value={effectiveCategory}
@@ -174,7 +174,7 @@ export function VaultGridView() {
               ref={tabsListRef}
               onScroll={updateScrollFade}
               aria-label="Categories"
-              className="flex items-center gap-7 overflow-x-auto whitespace-nowrap border-0 bg-transparent py-2 -my-2 px-2 -mx-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex items-center gap-4 sm:gap-7 overflow-x-auto whitespace-nowrap border-0 bg-transparent py-2 -my-2 px-2 -mx-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {categoryTabs.map((tab) => {
                 const isArriving =
@@ -228,7 +228,7 @@ export function VaultGridView() {
         />
       </div>
 
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-12 pb-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pb-12">
         {libraries.length === 0 ? (
           <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6 pb-16">
             <div className="size-14 rounded-card bg-tint border border-hairline flex items-center justify-center">
@@ -241,7 +241,7 @@ export function VaultGridView() {
             <p className="text-[16px] font-medium text-ink-secondary">
               No libraries yet
             </p>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => openAddUrlModal(null)}
@@ -274,7 +274,7 @@ export function VaultGridView() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-9">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 sm:gap-9">
             {filteredLibraries.map((library, index) => (
               <LibraryCard
                 key={library.id}

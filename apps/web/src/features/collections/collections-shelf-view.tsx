@@ -34,7 +34,7 @@ export function CollectionsShelfView() {
 
   return (
     <div className="mx-auto max-w-[1440px]">
-      <div className="flex items-center justify-between px-6 pt-4 pb-8 lg:px-12">
+      <div className="flex items-center justify-between px-4 pt-4 pb-8 sm:px-6 lg:px-12">
         <div className="flex items-baseline gap-2">
           <h1 className="text-[18px] font-bold tracking-[-0.02em] text-ink">
             Collections
@@ -45,7 +45,7 @@ export function CollectionsShelfView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-9 px-6 pb-12 sm:grid-cols-2 lg:grid-cols-3 lg:px-12">
+      <div className="grid grid-cols-1 gap-7 px-4 pb-12 sm:grid-cols-2 sm:gap-9 lg:grid-cols-3 lg:px-12">
         {summaries.map((summary) => (
           <Link
             key={summary.collection.id}

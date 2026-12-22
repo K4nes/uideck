@@ -14,7 +14,7 @@ export function PublicCollectionView({ shelf }: PublicCollectionViewProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <header className="h-20 w-full bg-canvas">
-        <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-12">
+        <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-12">
           <Link
             href="/"
             className="inline-flex shrink-0 items-center gap-2 text-[18px] font-bold tracking-[-0.025em] text-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-control"
@@ -29,7 +29,7 @@ export function PublicCollectionView({ shelf }: PublicCollectionViewProps) {
 
           <Link
             href="/login"
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-control bg-accent-solid px-4 text-[14px] font-medium text-accent-foreground no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-accent-solid px-3 text-[14px] font-medium text-accent-foreground no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4"
           >
             Save to UIDeck
           </Link>
@@ -37,7 +37,7 @@ export function PublicCollectionView({ shelf }: PublicCollectionViewProps) {
       </header>
 
       <main className="flex-1">
-        <div className="mx-auto max-w-[1440px] px-6 pt-4 pb-8 lg:px-12">
+        <div className="mx-auto max-w-[1440px] px-4 pt-4 pb-8 sm:px-6 lg:px-12">
           <div className="flex items-baseline justify-between gap-4">
             <div className="flex min-w-0 items-baseline gap-2.5">
               <h1 className="truncate text-[18px] font-bold tracking-[-0.02em] text-ink">
@@ -53,7 +53,7 @@ export function PublicCollectionView({ shelf }: PublicCollectionViewProps) {
           </div>
         </div>
 
-        <div className="mx-auto max-w-[1440px] px-6 pb-16 lg:px-12">
+        <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-12">
           {libraries.length === 0 ? (
             <div className="flex min-h-[52vh] flex-col items-center justify-center gap-5">
               <div className="flex size-14 items-center justify-center rounded-card border border-hairline bg-tint">
@@ -68,7 +68,7 @@ export function PublicCollectionView({ shelf }: PublicCollectionViewProps) {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-9 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 sm:gap-9 lg:grid-cols-3">
               {libraries.map((library, index) => (
                 <article key={library.id} className="group flex flex-col gap-4">
                   <div className="relative aspect-[16/10] w-full overflow-hidden rounded-card border border-hairline bg-tint transition-colors group-hover:border-hairline-strong">
